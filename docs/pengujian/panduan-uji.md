@@ -69,7 +69,8 @@ Password semua akun: **`password123`**
 | Radius sekolah | Sesuai lokasi aktif (awalnya 100 meter) |
 | Absen selesai | Dibuka setelah 2/3 jam pelajaran, ditutup 10 menit setelah pelajaran berakhir |
 | Izin dan sakit | Paling lama 14 hari per pengajuan. Bisa diajukan paling lambat 7 hari sesudah tanggalnya, dan paling cepat 30 hari sebelumnya |
-| Akun dikunci | Setelah 5 kali salah password, selama 15 menit. Di halaman **Ganti password**, 5 kali salah password lama juga dikunci 15 menit |
+| Akun dikunci | Setelah 5 kali salah password, selama 15 menit. Kunci ini tidak berlaku di browser yang pernah berhasil login dengan akun itu, supaya orang lain tidak bisa sengaja mengunci pemilik akun. Salah password di browser pemilik dihitung terpisah. Di halaman **Ganti password**, 5 kali salah password lama juga dikunci 15 menit |
+| Keluar dan ganti password | **Keluar** hanya mengeluarkan browser itu. Ganti password mengeluarkan akun yang sama di browser lain. Browser yang dipakai untuk mengganti password tetap login |
 | Password awal siswa hasil impor | Sama dengan NIS. Saat login pertama, siswa langsung dibawa ke halaman **Ganti password** dan tidak bisa membuka halaman lain sebelum menggantinya |
 | Alpa | Tidak absen di sesi yang **sudah dibuka dan sudah berakhir**, tanpa izin, sakit, atau dispensasi |
 | Izin menunggu | Izin dikonfirmasi wali kelas dari kelas siswa **hari ini**. Selama belum dikonfirmasi, dihitung **Menunggu**, bukan Alpa. Jika ditolak, menjadi Alpa. Persentase kehadiran tidak berubah saat izin disetujui atau ditolak |
@@ -101,6 +102,10 @@ Password semua akun: **`password123`**
 | 1.14 | Di halaman **Ganti password**, isi password lama yang salah | "Password lama salah." Password baru dan ulangi password baru yang sudah diketik tidak hilang | |
 | 1.15 | Isi password baru yang sama dengan password lama, sama dengan username/NIS, kurang dari 8 karakter, atau ulangi password yang berbeda | Ditolak dengan pesan di kolom yang salah | |
 | 1.16 | Login sebagai `admin`, `guru1`, `ortu1`, dan `bk1`, lalu klik **Ganti password** | Halaman ganti password terbuka dengan menu peran masing-masing. Tanpa login, alamat `/akun` diarahkan ke halaman login | |
+| 1.17 | Login `guru1` di browser biasa, lalu **Keluar**. Di jendela penyamaran, salah password `guru1` 5 kali. Kembali ke browser biasa, login `guru1` dengan password yang benar | Jendela penyamaran terkunci ("Terlalu banyak percobaan..."), tetapi browser biasa tetap bisa masuk | |
+| 1.18 | Login `2024003` di Chrome dan di jendela penyamaran. Di Chrome, ganti password. Di jendela penyamaran, klik menu apa saja | Chrome: "Password berhasil diganti. Akun Anda di perangkat lain sudah dikeluarkan." dan tetap login. Jendela penyamaran dibawa ke halaman login. Kembalikan password ke `password123` setelah uji | |
+| 1.19 | Login sebagai siswa, buka **Riwayat**, lalu **Keluar**. Tekan tombol **Back** di browser | Halaman Riwayat tidak tampil lagi dari cache. Yang tampil halaman login | |
+| 1.20 | Login `admin`, lalu buka alamat `/admin/siswa?q=a%00b` | Halaman "Alamat halaman tidak valid", bukan "Internal Error" | |
 
 ---
 
@@ -348,6 +353,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 3.2.11 | Biarkan layar sesi terbuka, perhatikan tulisan di bawah QR | "QR berganti setiap 30 detik · N detik lagi". Saat hitungan habis, gambar QR berganti sendiri tanpa memuat ulang halaman | |
 | 3.2.12 | Siswa absen dengan GPS buatan tepat di titik sekolah (latitude `-6.17511`, longitude `106.865039`) | Absen diterima. Di layar guru, barisnya punya badge **Lokasi perlu dicek** dengan alasan "Tepat di titik pusat lokasi absen", dan di atas tabel ada kotak "Lokasi absen 1 siswa perlu dicek". Siswa yang absen dengan koordinat wajar tidak ditandai | |
 | 3.2.13 | Matikan internet laptop guru saat sesi terbuka, tunggu sekitar 40 detik | QR memudar dan muncul "QR belum diperbarui dan tidak bisa dipakai. Periksa koneksi internet perangkat ini." Setelah internet nyala, QR kembali normal dalam 10 detik | |
+| 3.2.14 | Siswa yang sakitnya sudah disetujui wali kelas untuk hari ini tetap scan QR | Absen diterima. Di layar guru, barisnya Hadir/Terlambat dengan badge **Sakit disetujui** dan keterangan "Hari ini tercatat sakit, tetapi siswa absen sendiri..." | |
 
 ### 3.3 Dispensasi
 
@@ -409,6 +415,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 4.2.13 | Tidak absen selesai sampai 10 menit setelah pelajaran berakhir | Ditolak "Waktu absen selesai sudah lewat". Guru melihat badge **Tidak absen selesai** | |
 | 4.2.14 | Foto QR di layar guru dengan HP lain. Tunggu sekitar 1 menit, lalu pindai foto itu | Ditolak "QR Code sudah berganti. Pindai lagi QR yang sedang tampil di layar guru, jangan dari foto." Klik **Scan ulang** lalu pindai QR di layar: absen langsung terkirim tanpa menunggu lokasi lagi | |
 | 4.2.15 | Setelah 2/3 pelajaran, scan QR, tunggu 1 menit (QR di layar sudah berganti), baru klik **Ya, absen selesai** | Tetap berhasil. Jika menunggu lebih dari 2 menit, diminta memindai QR lagi | |
+| 4.2.16 | Matikan izin lokasi untuk situs ini, lalu buka alamat `/siswa/absen?t=abc` | Langsung "QR Code tidak dikenali", tanpa diminta izin lokasi dan tanpa pesan tentang GPS | |
 
 ### 4.3 Riwayat dan Izin
 
@@ -428,6 +435,7 @@ Pastikan sudah ada jadwal `guru1` yang sedang berjalan hari ini (lihat Persiapan
 | 4.3.12 | Kirim **Sakit** Senin sampai Kamis tanpa lampiran, lalu kirim lagi **Sakit** hari Jumat tanpa lampiran | Yang pertama diterima. Yang kedua ditolak dengan pesan yang sama, karena bersambung menjadi 5 hari sekolah | |
 | 4.3.13 | Pada pengajuan yang masih menunggu, klik **Tambah lampiran**, pilih file → **Kirim lampiran**. Ulangi dengan **Ganti lampiran** | "Lampiran ditambahkan." lalu "Lampiran diganti." Lampiran yang tampil adalah yang terbaru | |
 | 4.3.14 | Setelah pengajuan dikonfirmasi wali kelas | Tombol **Tambah lampiran** atau **Ganti lampiran** tidak ada lagi | |
+| 4.3.15 | Buka **Izin** di dua tab. Isi tanggal yang sama di kedua tab, lalu klik **Kirim** di kedua tab secepat mungkin | Hanya satu pengajuan tersimpan. Tab yang lain mendapat "Sudah ada pengajuan lain yang menunggu atau disetujui pada tanggal tersebut." | |
 
 ---
 

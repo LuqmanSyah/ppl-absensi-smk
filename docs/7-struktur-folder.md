@@ -76,11 +76,11 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `server/` | Kode yang **hanya** jalan di server. Lihat 3.3 |
 | `components/` | Potongan tampilan yang dipakai banyak halaman. Lihat 3.4 |
 | `attendance/` | Aturan absensi tanpa database: jarak GPS dan tanda lokasi yang tidak wajar (`geo.ts`), Hadir atau Terlambat dan jendela absen selesai (`rules.ts`), perhitungan rekap dan alpa (`report-rules.ts`), aturan lampiran izin, dan label status |
-| `validation/` | Pemeriksaan isian form dengan Zod, satu file per kelompok: akun, data master, tahun ajaran, kalender, izin, absensi, pengaturan, impor siswa |
+| `validation/` | Pemeriksaan isian form dengan Zod, satu file per kelompok: akun, data master, tahun ajaran, kalender, izin, absensi, pengaturan, impor siswa. `common.ts` berisi pemeriksaan yang dipakai semua form: membuang karakter tak terlihat (termasuk karakter null) dan memastikan tanggal benar-benar ada |
 | `client/` | Kode yang hanya jalan di browser: membaca lokasi GPS (`geolocation.ts`) |
 | `academic.ts`, `enrollment.ts`, `promotion.ts`, `schedule-plan.ts` | Aturan tahun ajaran dan semester, riwayat kelas, kenaikan kelas, dan salin jadwal |
 | `time.ts`, `schedule-time.ts` | Tanggal, jam, dan zona waktu sekolah |
-| `login-throttle.ts` | Mengunci username sementara setelah salah password berkali-kali |
+| `login-throttle.ts` | Mengunci username sementara setelah salah password berkali-kali. Perangkat yang pernah berhasil login dihitung terpisah (D-17) |
 | `roles.ts`, `enums.ts` | Daftar peran dan pilihan status |
 | `csv.ts`, `forms.ts`, `flash-format.ts`, `params.ts`, `maps.ts`, `styles.ts`, `user-name.ts`, `utils.ts` | Alat bantu kecil: CSV, form, pesan berhasil, membaca alamat, tautan Google Maps, gaya, nama pengguna |
 | `*.test.ts` | Unit test, diletakkan di samping file yang diuji |
@@ -92,12 +92,13 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `schema.ts` | Struktur semua tabel database. Diubah di sini, lalu dibuat migrasinya (lihat `README.md` di folder utama) |
 | `relations.ts` | Hubungan antar tabel untuk query Drizzle |
 | `db.ts`, `db-errors.ts` | Koneksi database dan penerjemah pesan error database |
-| `auth.ts`, `jwt.ts`, `password.ts` | Sesi login dan pemeriksaan peran (`requireRole`), token login (JWT), dan hash password |
+| `auth.ts`, `jwt.ts`, `password.ts` | Sesi login dan pemeriksaan peran (`requireRole`), token login (JWT), dan hash password. Sesi tersimpan per perangkat di tabel `login_sessions`, jadi Keluar dan ganti password benar-benar mematikan token lama (D-18) |
+| `known-device.ts` | Perangkat dikenal: browser yang pernah berhasil login tidak ikut terkunci saat orang lain salah password berkali-kali (D-17) |
 | `access.ts` | Aturan pengalihan halaman: peran mana boleh membuka alamat mana |
 | `account.ts` | Mengaktifkan dan menonaktifkan akun |
 | `attendance/` | Query absensi: membuka sesi, isi QR yang berganti setiap 30 detik (`qr-code.ts`), daftar hadir, absen manual, dashboard, rekap laporan, riwayat siswa, kalender |
 | `queries/` | Query bersama: tahun ajaran dan kelas, antrean izin, pilihan di form data master, kartu persiapan tahun ajaran |
-| `leave-review.ts`, `dispensation.ts`, `homeroom.ts` | Konfirmasi izin, dispensasi, dan pemeriksaan wali kelas |
+| `leave-review.ts`, `dispensation.ts`, `homeroom.ts`, `leave-lock.ts` | Konfirmasi izin, dispensasi, pemeriksaan wali kelas, dan penyimpanan izin satu siswa yang dibuat bergiliran |
 | `attachments.ts` | Menyimpan, membuka, dan menghapus lampiran surat izin |
 | `audit.ts` | Mencatat siapa melakukan apa ke audit log |
 | `settings.ts`, `config.ts` | Pengaturan dari menu **Pengaturan** dan dari `.env` |
@@ -157,6 +158,7 @@ Folder ini muncul sendiri. Boleh dihapus kapan saja, kecuali `backups/` dan `upl
 | Lama QR berganti dan batas QR lama masih diterima | `src/lib/server/attendance/qr-code.ts` |
 | Perhitungan rekap dan alpa | `src/lib/attendance/report-rules.ts` dan `src/lib/server/attendance/report.ts` |
 | Pesan error isian form | `src/lib/validation/` |
+| Batas salah password dan lama kunci login | `.env` (`LOGIN_MAX_ATTEMPTS`, `LOGIN_LOCK_MINUTES`). Aturannya di `src/lib/login-throttle.ts` dan `src/routes/login/+page.server.ts` |
 | Tabel atau kolom database | `src/lib/server/schema.ts`, lalu `npm run db:generate` |
 | Data contoh dan akun seed | `scripts/seed.ts` |
 | Ikon aplikasi di HP | `static/icons/` dan `static/manifest.webmanifest` |

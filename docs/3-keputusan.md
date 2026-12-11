@@ -4,7 +4,7 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 **Cara membaca.** Bagian 1 berisi hal yang perlu dibahas di rapat tim berikutnya. Bagian 2 berisi pertanyaan untuk sekolah. Bagian 3 berisi keputusan yang sudah berlaku.
 
-**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-16). Kode lama tidak diubah, karena dipakai di komentar kode program.
+**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-19). Kode lama tidak diubah, karena dipakai di komentar kode program.
 
 ## 1. Menunggu Keputusan Tim
 
@@ -128,6 +128,16 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 | D-16 | Aplikasi dipindah dari Next.js + Prisma ke **SvelteKit + Drizzle**. Database PostgreSQL, alamat halaman, tampilan, dan aturan absensi tidak berubah | Alasan, rencana, dan hasilnya ada di `6-migrasi-sveltekit.md` |
 | | Selama migrasi, aplikasi Next.js dibekukan. Isinya hanya perbaikan bug untuk demo. Fitur iterasi 4 langkah 2 sampai 6 (I4-13 sampai I4-22) dibangun langsung di aplikasi baru | Supaya fitur tidak dibuat dua kali |
 | | Demo (pertemuan 14) memakai aplikasi Next.js, kecuali peralihan (MG-18) sudah selesai dan semua tes lulus sebelum demo | |
+
+### 3.5 Dari uji "pengguna nakal" (diputuskan 11 Desember 2026)
+
+Rincian temuannya ada di `2-pekerjaan.md` rincian 2.3 (PU-19).
+
+| Kode | Keputusan | Catatan |
+|---|---|---|
+| D-17 | **Kunci login tidak berlaku untuk perangkat yang pernah berhasil login.** 5 kali salah password tetap mengunci akun selama 15 menit, tetapi hanya untuk perangkat lain. HP atau laptop pemilik akun tetap bisa masuk. Password salah dari perangkat pemilik dihitung terpisah | Sebelumnya siswa bisa sengaja mengunci akun gurunya tepat sebelum pelajaran. Usulan yang tidak dipilih: kunci untuk semua perangkat seperti dulu, atau jeda yang makin lama setiap kali salah |
+| D-18 | **Keluar hanya mengeluarkan perangkat itu.** Ganti password mengeluarkan semua perangkat lain. Akun yang dinonaktifkan keluar dari semua perangkat | Sebelumnya token login yang disalin sebelum keluar masih berlaku sampai 8 jam. Usulan yang tidak dipilih: keluar di satu perangkat ikut mengeluarkan semua perangkat |
+| D-19 | **Siswa yang izin/sakitnya sudah disetujui tetap bisa scan QR**, dan dihitung hadir di pelajaran itu (misalnya sudah sembuh dan datang siang). Di daftar hadir guru, barisnya diberi tanda "Sakit disetujui" | Aturan hitungannya tidak berubah: absen selalu menang atas izin. Yang baru hanya tandanya. Usulan yang tidak dipilih: scan ditolak dan guru mengisi absen manual |
 | | Cara login yang sekarang dipindah apa adanya (JWT dengan `jose`, password `argon2`). Better Auth bisa dicoba setelah peralihan | Password semua akun tetap berlaku |
 | | Drizzle versi `1.0.0-rc.6`, dikunci tanpa `^` | Versi RC. Naik versi hanya dengan sengaja, setelah membaca catatan rilisnya |
 | | Aplikasi dijalankan dengan Node.js (`adapter-node`), di server sendiri atau Docker. Jika hosting yang dipilih di D-13 adalah Vercel, adapter-nya diganti | |

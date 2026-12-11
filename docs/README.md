@@ -59,9 +59,9 @@ Kode dipakai supaya satu hal bisa dirujuk dengan singkat. **Kode tidak pernah di
 | S0-xx sampai S4-xx | Pekerjaan di Sprint 0 sampai 4 | `arsip/sprint-1-3.md`, Sprint 4 di `2-pekerjaan.md` |
 | T-01 sampai T-06 | Pengujian dan persiapan akhir sebelum demo | `2-pekerjaan.md` |
 | MD-01 sampai MD-11 | Pekerjaan dari masukan dosen | `arsip/masukan-dosen.md` |
-| PU-01 sampai PU-18 | Perbaikan dari hasil uji tim | `arsip/perbaikan-hasil-uji.md` |
+| PU-01 sampai PU-19 | Perbaikan dari hasil uji tim | `arsip/perbaikan-hasil-uji.md` (PU-01 sampai PU-17), `2-pekerjaan.md` (PU-18 dan PU-19) |
 | I4-01 sampai I4-22 | Pekerjaan iterasi 4 | `arsip/iterasi-4-langkah-1.md` (I4-01 sampai I4-12), `2-pekerjaan.md` (sisanya) |
-| D-01 sampai D-16 | Keputusan tim | `3-keputusan.md` |
+| D-01 sampai D-19 | Keputusan tim | `3-keputusan.md` |
 | MG-01 sampai MG-20 | Pekerjaan pemindahan aplikasi ke SvelteKit | `6-migrasi-sveltekit.md` |
 | PS-01 sampai PS-12 | Perbedaan aplikasi dengan cara sekolah sungguhan | `4-riset-sekolah.md` bagian 5 |
 | DB-01 sampai DB-19 | Kekurangan desain database yang ditemukan | `5-database.md` bagian 3 |

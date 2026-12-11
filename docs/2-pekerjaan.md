@@ -16,6 +16,7 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 |---|---|---|---|---|---|
 | **Sebelum demo** | | | | | |
 | PU-18 | Jalankan butir uji yang belum diuji (rincian 2.1) | | M | | [ ] |
+| PU-19 | Perbaiki temuan uji "pengguna nakal" 10 Desember 2026 (rincian 2.3) | | M | | [~] |
 | T-01 | Uji menyeluruh setiap peran dengan 19 skenario di `1-rencana.md` bagian 5 | | M | | [ ] |
 | T-02 | Uji di beberapa HP (Android dan iPhone) dan browser | | M | | [ ] |
 | T-03 | Perbaiki bug prioritas tinggi dari hasil uji | T-01, T-02 | M | | [ ] |
@@ -70,6 +71,29 @@ Tanyakan ke penguji yang menulis catatannya:
 1. **`2-admin-tu.txt` butir 2.6.1** menulis "jam jadwal pelajaran tidak bisa bentrok berlaku ke semua guru". Ini hanya keterangan bahwa uji lolos, atau ada perilaku yang dianggap salah?
 2. **`3-guru.txt` butir 3.4.4** menulis "masih membingungkan untuk tampilannya". Bagian layar mana yang membingungkan? Dugaan sementara: guru mapel tidak melihat izin siswa di beranda. Ini sudah diperbaiki di PU-07.
 3. **`1-login-keamanan.txt` butir 1.4 (PU-02):** apa langkah persisnya saat tombol Masuk macet di "Memproses..."? Apakah logout dulu, atau langsung membuka `/login` saat masih login? Akun apa saja, dan berapa tab? Masalah ini belum bisa diulang oleh tim. Berganti akun belasan kali di mode dev dan mode production selalu berhasil. Dugaan sementara: halaman yang pertama kali dibuka di mode dev memang lambat.
+
+### 2.3 PU-19 Temuan uji "pengguna nakal"
+
+Pada 10 Desember 2026 aplikasi diuji dengan sengaja mencari celah: siswa, guru, orang tua, BK, dan admin yang mencoba cara yang tidak terpikir oleh pengguna biasa. Semua nomor sudah ditangani dan menunggu ditinjau. Tes otomatisnya ada di `e2e/21-uji-pengguna-nakal.spec.ts`, kecuali nomor 1 dan 3.
+
+| No. | Temuan | Penanganan |
+|---|---|---|
+| 1 | Siswa bisa absen Hadir dari rumah dengan foto QR dan GPS palsu | QR berganti setiap 30 detik, dan absen dengan GPS yang tidak wajar ditandai "Lokasi perlu dicek" (I4-21) |
+| 2 | Akun teman bisa direbut, karena password awal = NIS | Risiko diterima, tidak diubah (D-02) |
+| 3 | PDF berisi script lolos jika script-nya disembunyikan di balik komentar | PDF dibaca seperti pembaca PDF (I4-16) |
+| 4 | Pengajuan izin yang dikirim bersamaan (dua tab, HP lambat) bisa tersimpan dobel | Aturan di database menolak izin yang tanggalnya bertumpang tindih (`5-database.md` bagian 6.17). Kiriman untuk siswa yang sama disimpan bergiliran, supaya banyak kiriman sekaligus tidak membuat database macet (*deadlock*). Siswa melihat pesan biasa "Sudah ada pengajuan lain..." |
+| 5 | Siapa pun bisa mengunci akun orang lain dengan 5 kali salah password, termasuk akun guru. 20 percobaan bersamaan sempat memeriksa password 10 kali | Perangkat yang pernah berhasil login tidak ikut terkunci (D-17). Percobaan bersamaan sekarang tetap dibatasi 5 kali |
+| 6 | Keluar tidak mematikan token login. Ganti password juga tidak mengeluarkan perangkat lain | Tabel baru `login_sessions` (D-18). Keluar menghapus sesi perangkat itu. Ganti password, atau password diganti Admin, mengeluarkan perangkat lain. Akun yang dinonaktifkan keluar dari semua perangkat |
+| 7 | Siswa yang sakitnya sudah disetujui tetap bisa scan QR, tanpa tanda apa pun di layar guru | Absen tetap diterima. Di daftar hadir muncul tanda "Sakit disetujui" beserta penjelasan singkat (D-19) |
+| 8 | Halaman error 500 karena karakter null (di login, pencarian Admin, alasan izin) dan tanggal mustahil (misalnya 2026-13-01 atau 30 Februari) | Karakter null di alamat halaman ditolak dengan pesan "Alamat halaman tidak valid". Di isian form, karakter null dibuang. Semua isian tanggal memeriksa tanggalnya benar-benar ada (`src/lib/validation/common.ts`) |
+| 9 | Alasan yang hanya berisi karakter tak terlihat (zero-width) diterima, dan tampak kosong di layar guru | Karakter tak terlihat dibuang sebelum panjang alasan diperiksa. Berlaku untuk semua isian teks |
+| 10 | Setelah Keluar, tombol Back masih menampilkan halaman lama | Halaman milik pengguna yang login tidak disimpan di cache browser |
+| 11 | Link QR palsu tetap meminta izin lokasi dulu, baru ditolak | Link QR diperiksa saat halaman dibuka. QR yang dipindai dengan bentuk yang salah ditolak sebelum mengambil lokasi |
+
+**Yang perlu diketahui setelah perubahan ini:**
+- Semua pengguna harus login ulang sekali setelah perubahan ini dipasang, karena token login lama tidak punya sesi di tabel `login_sessions`.
+- Migrasi `izin_tidak_tumpang_tindih` gagal jika database sudah berisi izin dobel. Cara mencarinya ditulis di awal file migrasinya.
+- Perangkat dikenal disimpan sebagai cookie di browser selama 180 hari. Satu browser hanya mengingat akun terakhir yang berhasil login di sana.
 
 ## 3. Rincian: Iterasi 4 Langkah 2 sampai 6
 

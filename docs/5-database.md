@@ -10,7 +10,7 @@ Dokumen ini menjelaskan data apa saja yang disimpan aplikasi dan bagaimana atura
 
 | Kelompok | Isi | Tabel |
 |---|---|---|
-| Akun dan orang | Akun login, lalu profil Admin TU, guru, Guru BK, orang tua, dan siswa | `users`, `admins`, `teachers`, `counselors`, `parents`, `students` |
+| Akun dan orang | Akun login, sesi login per perangkat, lalu profil Admin TU, guru, Guru BK, orang tua, dan siswa | `users`, `login_sessions`, `admins`, `teachers`, `counselors`, `parents`, `students` |
 | Data sekolah | Tahun ajaran, semester, jurusan, kelas, riwayat kelas siswa, mata pelajaran, jadwal, lokasi sekolah, kalender, pengaturan | `academic_years`, `semesters`, `majors`, `classes`, `class_enrollments`, `subjects`, `schedules`, `school_locations`, `school_events`, `school_event_classes`, `app_settings` |
 | Kehadiran | Sesi yang dibuka guru (berisi QR), catatan hadir per siswa, dan lokasi saat absen masuk dan absen selesai | `attendance_sessions`, `attendance`, `attendance_events` |
 | Izin | Pengajuan izin dan sakit, dispensasi, dan lampiran surat | `leave_requests`, `leave_attachments` |
@@ -124,6 +124,7 @@ erDiagram
   USERS ||--o| STUDENTS : "profil"
   USERS ||--o| PARENTS : "profil"
   USERS ||--o| COUNSELORS : "profil"
+  USERS ||--o{ LOGIN_SESSIONS : "login di perangkat"
   PARENTS ||--o{ STUDENTS : "wali dari"
   ACADEMIC_YEARS ||--|{ SEMESTERS : "terdiri dari"
   ACADEMIC_YEARS ||--o{ CLASSES : "memiliki"
@@ -402,12 +403,15 @@ Pengajuan izin atau sakit dari siswa, dan dispensasi dari wali kelas/Admin TU (`
 | reviewed_at | timestamp | nullable | |
 | created_at | timestamp | NN, default now | |
 
+Constraint tambahan:
+- EXCLUDE `leave_requests_no_overlap` (ditulis manual di migrasi `izin_tidak_tumpang_tindih`, sama seperti `class_enrollments_no_overlap`): pengajuan milik satu siswa yang masih menunggu atau sudah disetujui tidak boleh bertumpang tindih tanggalnya. Aplikasi sudah memeriksanya sebelum menyimpan, tetapi dua kiriman yang tiba bersamaan bisa sama-sama lolos pemeriksaan itu. Pengajuan yang ditolak tidak ikut diperiksa.
+
 ### 6.18 `audit_logs`
 | Kolom | Tipe | Constraint | Keterangan |
 |---|---|---|---|
 | id | integer | PK | |
 | user_id | integer | FK → users.id, nullable | Kosong jika login gagal tanpa akun dikenal |
-| action | varchar | NN | Contoh: `LOGIN`, `STUDENT_CREATE`, `STUDENT_MOVE`, `STUDENT_EXIT`, `SESSION_OPEN`, `ATTENDANCE_MANUAL`, `LEAVE_APPROVE`, `LEAVE_ATTACHMENT_ADD`, `LEAVE_ATTACHMENT_REPLACE`, `LEAVE_ATTACHMENT_CLEANUP`, `DISPENSATION_CREATE`, `ACADEMIC_YEAR_CREATE`, `CLASS_CREATE`, `CLASS_PROMOTE`, `CLASS_PROMOTE_UNDO`, `SUBJECT_CREATE`, `SCHEDULE_COPY`, `SCHEDULE_DEACTIVATE`, `HOMEROOM_SET`, `EVENT_CREATE`, `COUNSELING_NOTE_CREATE`, `SETTINGS_UPDATE` |
+| action | varchar | NN | Contoh: `LOGIN`, `LOGIN_FAILED`, `LOGIN_BLOCKED`, `STUDENT_CREATE`, `STUDENT_MOVE`, `STUDENT_EXIT`, `SESSION_OPEN`, `ATTENDANCE_MANUAL`, `LEAVE_APPROVE`, `LEAVE_ATTACHMENT_ADD`, `LEAVE_ATTACHMENT_REPLACE`, `LEAVE_ATTACHMENT_CLEANUP`, `DISPENSATION_CREATE`, `ACADEMIC_YEAR_CREATE`, `CLASS_CREATE`, `CLASS_PROMOTE`, `CLASS_PROMOTE_UNDO`, `SUBJECT_CREATE`, `SCHEDULE_COPY`, `SCHEDULE_DEACTIVATE`, `HOMEROOM_SET`, `EVENT_CREATE`, `COUNSELING_NOTE_CREATE`, `SETTINGS_UPDATE` |
 | entity | varchar | nullable | Nama tabel terkait |
 | entity_id | integer | nullable | |
 | detail | jsonb | nullable | Data tambahan, jangan simpan password atau token |
@@ -489,6 +493,16 @@ Lampiran surat izin atau surat dokter (I4-16), paling banyak satu per pengajuan.
 | uploaded_at | timestamp | NN, default now | |
 | deleted_at | timestamp | nullable | Diisi saat file dihapus karena masa simpan berakhir. Barisnya tetap ada |
 
+### 6.25 `login_sessions`
+Sesi login per perangkat. Token login di cookie hanya berlaku selama barisnya masih ada. Tombol **Keluar** menghapus baris perangkat itu, jadi salinan tokennya tidak bisa dipakai lagi. Ganti password menghapus baris perangkat lain, dan akun yang dinonaktifkan kehilangan semua barisnya.
+
+| Kolom | Tipe | Constraint | Keterangan |
+|---|---|---|---|
+| id | varchar(32) | PK | Id acak, juga tertulis di token login |
+| user_id | integer | FK → users.id (cascade), NN | |
+| created_at | timestamp | NN, default now | Waktu login |
+| expires_at | timestamp | NN | 8 jam setelah login, sama dengan token. Baris kedaluwarsa dihapus saat pemiliknya login lagi |
+
 ## 7. Index
 
 Index mempercepat pencarian data. Index unik (UQ) juga mencegah data kembar.
@@ -516,6 +530,7 @@ Index mempercepat pencarian data. Index unik (UQ) juga mencegah data kembar.
 | leave_requests | index (`student_id`, `date_from`) | |
 | leave_attachments | UQ `leave_request_id`, UQ `file_name` | Satu lampiran per pengajuan |
 | audit_logs | index (`user_id`, `created_at`) | Penelusuran aktivitas |
+| login_sessions | index `user_id` | Mengeluarkan semua perangkat milik satu akun |
 
 ## 8. Aturan
 

@@ -19,12 +19,15 @@ Password semua akun contoh: **`password123`**.
 - [x] Pesan jika isian kosong atau password salah (1.1, 1.2, 1.3)
 - [x] Akun dikunci 15 menit setelah 5 kali salah password (1.5)
 - [x] Ikon mata untuk melihat dan menyembunyikan password (1.9)
+- [ ] Browser yang pernah berhasil login tidak ikut terkunci saat orang lain salah password berkali-kali (1.17)
 
 **Bagian atas setiap halaman** (header)
 - [x] Ikon kunci **Ganti password**: isi password lama, password baru, dan ulangi password baru (1.13 sampai 1.16)
   - **Catatan uji (7 Desember 2026):** Mengganti password berhasil, dan password lama langsung ditolak saat login. Pesan untuk password baru yang sama dengan password lama, kurang dari 8 karakter, dan ulangan yang berbeda juga muncul. Aturan "tidak boleh sama dengan NIS" diuji dengan siswa hasil impor (NIS 8 digit) dan berfungsi.
   - **Ralat (7 Desember 2026):** Butir ini sebelumnya ditandai ❌ karena isian **Password baru** dan **Ulangi password baru** terlihat ikut kosong saat password lama salah (1.14). Setelah dicek ulang, catatan itu keliru. Dengan mengetik biasa di Chrome sebagai `guru1`, lalu di tes otomatis sebagai `admin`, `guru1`, dan `2024001`, kedua isian tetap terisi setelah pesan "Password lama salah." muncul. Form juga tidak menghapus isian apa pun. Kemungkinan besar isian terlihat kosong karena cara alat uji mengisi form, bukan karena aplikasinya.
 - [x] Tombol **Keluar** (1.6, 1.10)
+- [ ] Ganti password mengeluarkan akun di browser lain. Setelah **Keluar**, tombol Back tidak menampilkan halaman lama (1.18, 1.19)
+- [ ] Alamat berisi karakter aneh (`%00`) memberi pesan "Alamat halaman tidak valid", bukan halaman error (1.20)
 - [x] Siswa dengan password awal langsung dibawa ke **Ganti password** dan belum bisa membuka menu lain (2.3.9, 2.3.10)
 
 **Hak akses**
@@ -192,6 +195,7 @@ Menu ada di bagian bawah layar. **Kelas Saya**, **Izin**, dan **Dispensasi** han
 - [x] **Tutup sesi** (3.2.5)
 - [ ] QR berganti sendiri setiap 30 detik, dengan hitung mundur di bawahnya, dan peringatan jika internet putus (3.2.11, 3.2.13)
 - [ ] Badge **Lokasi perlu dicek** dan kotak peringatan untuk absen dengan GPS yang tidak wajar (3.2.12)
+- [ ] Badge **Sakit disetujui** untuk siswa yang sakitnya sudah disetujui tetapi tetap scan QR (3.2.14)
 
 **Riwayat Sesi**
 - [x] Melihat semua sesi yang pernah dibuka, lalu membuka daftar hadirnya (3.2.7, 3.2.9)
@@ -233,6 +237,7 @@ Menu ada di bagian bawah layar: **Beranda**, **Absen**, **Riwayat**, dan **Izin*
 - [x] Pesan jika ditolak: di luar radius, GPS kurang akurat, izin lokasi ditolak, QR kelas lain, kode salah, sesi sudah ditutup (4.2.5 sampai 4.2.10)
   - **Catatan uji (7 Desember 2026):** Pesan di luar radius, kode QR tidak dikenali, dan "sudah ditutup atau kedaluwarsa" sesuai. Ada satu kejanggalan kecil: kode pendek yang bukan kode QR (misalnya `?t=asalasalan123`) tidak memunculkan pesan apa pun, halaman langsung menampilkan pemindai. Kode palsu yang panjang ditolak dengan benar.
 - [ ] Foto QR yang sudah berganti ditolak, lalu **Scan ulang** dari layar guru langsung berhasil. **Ya, absen selesai** masih berlaku 2 menit setelah memindai (4.2.14, 4.2.15)
+- [ ] Link QR palsu langsung ditolak tanpa meminta izin lokasi (4.2.16)
 - [x] Tombol **Coba lagi**, **Scan ulang**, dan **Kembali ke beranda** (4.2.5, 4.2.9, 4.2.11)
   - **Catatan uji (7 Desember 2026):** Coba lagi diuji setelah ditolak karena di luar radius: lokasi dibetulkan lalu Coba lagi langsung berhasil. Scan ulang membuka pemindai lagi. 4.2.11 (internet putus saat mengirim) tidak diuji.
 
@@ -245,6 +250,7 @@ Menu ada di bagian bawah layar: **Beranda**, **Absen**, **Riwayat**, dan **Izin*
   - **Catatan uji (7 Desember 2026):** Pratinjau foto, "sudah dikecilkan", **Hapus pilihan**, PDF di atas 2 MB, dan file teks bernama `.jpg` sesuai. Aturan surat dokter (4.3.11, 4.3.12) **belum bisa diuji dengan data contoh**: Sakit Senin sampai Jumat tanpa lampiran diterima, karena aplikasi menghitung hari sekolah dari hari yang punya jadwal, dan di data contoh XI RPL 2 hanya berjadwal hari Selasa (terhitung 1 hari). Ini sesuai desain. Untuk menguji butir ini, buat dulu jadwal Senin sampai Jumat untuk kelas siswa itu.
 - [x] Melihat **Pengajuan saya** dan statusnya (4.3.6, 4.3.8)
 - [x] **Batalkan** pengajuan yang masih menunggu (4.3.5)
+- [ ] Pengajuan yang dikirim dari dua tab untuk tanggal yang sama hanya tersimpan satu (4.3.15)
 - [x] **Tambah lampiran** atau **Ganti lampiran** pada pengajuan yang masih menunggu (4.3.13, 4.3.14)
   - **Catatan uji (7 Desember 2026):** "Lampiran ditambahkan." lalu "Lampiran diganti." muncul. Hal kecil: pesan error lama dari form pengajuan di atas (misalnya "Sudah ada pengajuan lain ...") tetap tampil setelah lampiran berhasil dikirim, sehingga di layar ada pesan merah dan pesan berhasil sekaligus. Butir 4.3.14 (tombol hilang setelah dikonfirmasi) dicek di menu Izin guru.
 
