@@ -151,14 +151,7 @@ Aturan yang tidak bisa ditulis di skema (misalnya EXCLUDE) ditulis di migrasi ko
 
 ## Catatan untuk Programmer
 
-- Banyak contoh di internet masih untuk SvelteKit 2 atau Svelte 4. Perbedaan yang sudah ditemui ada di [`docs/6-migrasi-sveltekit.md`](docs/6-migrasi-sveltekit.md) bagian 11.
-- Import dari `src/lib` ditulis `#lib/...` **lengkap dengan `.js`**, misalnya `import { db } from "#lib/server/db.js"`.
-- Setiap `load` dan action memanggil `requireRole(locals, ...)` sendiri. Pemeriksaan di layout tidak melindungi action.
-- Ikon diimpor satu per satu: `import Eye from "@lucide/svelte/icons/eye"`.
-- Judul tab diisi lewat `load` di `+page.ts` (`{ title: "Masuk" }`), bukan `<svelte:head>`.
-- Tombol baru pakai `<Button>`. Tautan yang berbentuk tombol pakai `buttonVariants(...)`.
-- Kelas tambahan untuk `selectClassName` digabung lewat `cn(selectClassName, "w-auto")`. Jika ditulis bersambung di dalam teks kelas, `w-full` bawaannya tetap menang.
-- Pasang ekstensi VS Code **Svelte for VS Code** (`svelte.svelte-vscode`).
+Sebelum menulis kode, baca [`docs/6-catatan-programmer.md`](docs/6-catatan-programmer.md): aturan kerja dan jebakan SvelteKit 3, Svelte 5, dan Drizzle 1.0 yang sudah ditemui. Banyak contoh di internet masih untuk versi lama dan tidak jalan di sini.
 
 ## Backup
 

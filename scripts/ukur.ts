@@ -1,5 +1,5 @@
 // Pengukuran sebelum dan sesudah migrasi (MG-01, diulang di MG-19 dengan skrip yang sama; lihat
-// docs/6-migrasi-sveltekit.md bagian 10 dan 12). Hanya untuk Linux dengan systemd.
+// docs/arsip/migrasi-sveltekit.md bagian 10 dan 12). Hanya untuk Linux dengan systemd.
 //
 // Pemakaian, dari folder utama. Tutup dev server dan aplikasi berat lain dulu, supaya hasilnya bisa dibandingkan.
 //   npx tsx scripts/ukur.ts dev svelte    dev server: waktu siap, 10 halaman pertama kali, puncak RAM
@@ -7,7 +7,7 @@
 // Opsi: --batas=8G  batas RAM server dan build (bawaan 8G). Swap selalu dimatikan untuk prosesnya.
 //
 // Aplikasi Next.js dihapus di MG-18. Untuk mengukurnya (MG-01), pakai commit ba8ba77, yang masih berisi kedua
-// aplikasi dan versi skrip ini yang bisa mengukur `next`. Langkahnya di docs/6-migrasi-sveltekit.md bagian 10.
+// aplikasi dan versi skrip ini yang bisa mengukur `next`. Langkahnya di docs/arsip/migrasi-sveltekit.md bagian 10.
 //
 // Cara kerja:
 // - Server dan build dijalankan di dalam "scope" systemd (`systemd-run --scope`), seperti aturan 7 di dokumen.
@@ -342,7 +342,7 @@ async function main() {
   const limit = process.argv.find((arg) => arg.startsWith("--batas="))?.slice("--batas=".length) ?? "8G";
   if ((app as string) === "next") {
     throw new Error(
-      "Aplikasi Next.js sudah dihapus (MG-18). Ukur dari commit ba8ba77, lihat docs/6-migrasi-sveltekit.md bagian 10.",
+      "Aplikasi Next.js sudah dihapus (MG-18). Ukur dari commit ba8ba77, lihat docs/arsip/migrasi-sveltekit.md bagian 10.",
     );
   }
   if (!["dev", "prod"].includes(mode) || !(app in APPS)) {

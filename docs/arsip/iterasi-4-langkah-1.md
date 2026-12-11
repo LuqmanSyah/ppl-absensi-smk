@@ -1,6 +1,6 @@
 # Arsip: Iterasi 4 Langkah 1, Data Master
 
-> **Arsip.** I4-01 sampai I4-12 selesai dan digabung ke `main` lewat PR #16 (3 Desember 2026). Langkah 2 sampai 6 (I4-13 sampai I4-22) ada di `../2-pekerjaan.md`. Keputusan iterasi 4 ada di `../3-keputusan.md`. Sisa pekerjaan langkah 1 (cek di HP Android sungguhan, panduan uji dijalankan orang lain) juga sudah dipindah ke `../2-pekerjaan.md`.
+> **Arsip.** I4-01 sampai I4-12 selesai dan digabung ke `main` lewat PR #16 (3 Desember 2026). Langkah 2 sampai 6 (I4-13 sampai I4-22) ada di `iterasi-4-langkah-2-6.md`: sebagian selesai, sisanya ditunda (D-21). Keputusan iterasi 4 ada di `../3-keputusan.md`. Sisa pekerjaan langkah 1 (cek di HP Android sungguhan, panduan uji dijalankan orang lain) juga sudah dipindah ke `../2-pekerjaan.md`.
 >
 > Bagian 3 dokumen ini dulu bernama "bagian 5" di `rencana-iterasi-4.md`. File migrasi `iterasi_4_data_master` masih merujuk ke nama lama itu.
 

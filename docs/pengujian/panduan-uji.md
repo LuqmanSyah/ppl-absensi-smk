@@ -543,20 +543,15 @@ Salin tabel ini untuk setiap masalah yang ditemukan.
 | Screenshot | (lampirkan) |
 | Tanggal dan jam | 2 Desember 2026, 08:15 |
 
-**Ringkasan hasil:**
+**Ringkasan hasil.** Simpan hasil setiap putaran uji di folder `hasil/<tanggal uji>/`, bukan di file ini, supaya panduan ini tetap bersih untuk penguji berikutnya. Contohnya `hasil/2026-12-07/daftar-menu.md`. Tabel ringkasannya:
 
 | Bagian | Jumlah ✅ | Jumlah ❌ | Penguji | Tanggal |
 |---|---|---|---|---|
-| 1. Login dan Keamanan | 8 | 0 | Claude, browser laptop | 7 Desember 2026 |
-| 2. Admin TU | 79 | 0 | Claude, browser laptop | 7 Desember 2026 |
-| 3. Guru | 23 | 0 | Claude, browser laptop | 7 Desember 2026 |
-| 4. Siswa | 13 | 0 | Claude, browser laptop, GPS buatan | 7 Desember 2026 |
-| 5. Orang Tua | 5 | 0 | Claude, browser laptop | 7 Desember 2026 |
-| 6. Guru BK | 7 | 0 | Claude, browser laptop | 7 Desember 2026 |
-| 7. HP Sungguhan | belum diuji | | | |
-| 8. Angka Widget | 1 | 0 | Claude, browser laptop | 7 Desember 2026 |
-
-Uji 7 Desember 2026 memakai [`daftar-menu.md`](daftar-menu.md), jadi angka di atas adalah jumlah butir di daftar itu, bukan jumlah nomor di panduan ini. Rincian setiap masalah ada di baris **Catatan uji** di bawah butirnya.
-- **Gagal (❌):** tidak ada. Butir 1.14 sempat dicatat gagal (isian password baru ikut kosong), tetapi setelah dicek ulang isiannya tetap terisi. Ralatnya ada di `daftar-menu.md` bagian 1.
-- **Belum diuji (⏸️):** 2.16.3 (zoom 200%), 2.16.4 (form dengan keyboard), dan seluruh bagian 7. Alat uji tidak bisa memperbesar browser, mengirim tombol keyboard, atau memakai kamera dan GPS asli.
-- **Perlu diputuskan:** dashboard admin ikut menjumlahkan sesi kegiatan, sedangkan laporan tidak.
+| 1. Login dan Keamanan | | | | |
+| 2. Admin TU | | | | |
+| 3. Guru | | | | |
+| 4. Siswa | | | | |
+| 5. Orang Tua | | | | |
+| 6. Guru BK | | | | |
+| 7. HP Sungguhan | | | | |
+| 8. Angka Widget | | | | |

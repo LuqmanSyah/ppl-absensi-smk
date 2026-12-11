@@ -1,6 +1,6 @@
 // Pintu depan setiap request (MG-07), pengganti src/proxy.ts dan `cache()` di src/lib/dal.ts:
 // pengguna dibaca sekali dari cookie sesi, lalu aturan pengalihan halaman diterapkan.
-// Setiap `load` dan action tetap memanggil requireRole sendiri (aturan 5 di docs/6-migrasi-sveltekit.md).
+// Setiap `load` dan action tetap memanggil requireRole sendiri (aturan 1 di docs/6-catatan-programmer.md).
 import { error, redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { pathRedirect } from "#lib/server/access.js";

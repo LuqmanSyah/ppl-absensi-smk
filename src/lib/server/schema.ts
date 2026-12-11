@@ -1,5 +1,5 @@
 // Skema database untuk Drizzle (MG-04). Dibuat dari `drizzle-kit pull` terhadap database hasil migrasi
-// Prisma, lalu dirapikan supaya hasil bacanya sama dengan Prisma (docs/6-migrasi-sveltekit.md bagian 10).
+// Prisma, lalu dirapikan supaya hasil bacanya sama dengan Prisma (docs/arsip/migrasi-sveltekit.md bagian 10).
 //
 // Sejak MG-17, file ini sumber struktur database. Setelah mengubahnya, buat migrasi dengan
 // `npm run db:generate -- --name <nama-perubahan>`, periksa SQL-nya di drizzle/, lalu jalankan `npm run db:migrate`.

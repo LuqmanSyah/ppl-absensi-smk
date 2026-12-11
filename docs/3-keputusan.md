@@ -2,60 +2,24 @@
 
 Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya keputusan tersebar di lima dokumen.
 
-**Cara membaca.** Bagian 1 berisi hal yang perlu dibahas di rapat tim berikutnya. Bagian 2 berisi pertanyaan untuk sekolah. Bagian 3 berisi keputusan yang sudah berlaku.
+**Cara membaca.** Bagian 1 berisi hal yang perlu dibahas di rapat tim berikutnya. Sejak 11 Desember 2026 isinya hanya hal yang mengubah lingkup, butuh biaya atau pihak luar (dosen, sekolah, hosting), atau berisiko. Hal teknis dan tampilan langsung diputuskan pembuat perubahannya, lalu dicatat di bagian 3 (D-22). Bagian 2 berisi pertanyaan untuk sekolah. Bagian 3 berisi keputusan yang sudah berlaku.
 
-**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-19). Kode lama tidak diubah, karena dipakai di komentar kode program.
+**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-22). Kode lama tidak diubah, karena dipakai di komentar kode program.
 
 ## 1. Menunggu Keputusan Tim
 
 | Kode | Pertanyaan | Kondisi sekarang | Usulan | Harus diputuskan sebelum |
 |---|---|---|---|---|
-| D-09 | Bagaimana menentukan tahun ajaran dan semester yang sedang berjalan? | **Sudah diterapkan:** otomatis dari tanggal hari ini. Saat libur antarsemester, dipakai semester terakhir yang sudah dimulai. Admin tidak perlu "mengaktifkan" apa pun | Pertahankan | Tinggal dinyatakan setuju |
-| D-10 | Bagaimana dengan siswa yang orang tuanya belum menyetujui pemakaian data (UU PDP)? | Belum ada fitur persetujuan | Absensi tetap berjalan agar siswa tidak dirugikan. Admin melihat daftar siswa yang belum disetujui orang tuanya. Koordinat GPS dihapus setelah masa simpan | I4-20 |
-| D-11 | Jika siswa pindah kelas, wali kelas mana yang mengonfirmasi izinnya? | **Sudah diterapkan:** wali kelas dari kelas siswa hari ini. Rencana awalnya wali kelas saat izin diajukan | Pertahankan, supaya izin yang masih menunggu ikut pindah ke wali kelas baru dan tidak tertahan | Tinggal dinyatakan setuju |
-| D-12 | Apakah "Buka sesi lagi" atau mengubah jadwal ikut menggeser batas terlambat? | Batas terlambat = 5 menit setelah sesi **pertama kali** dibuka. Membuka lagi atau mengubah jadwal tidak menggesernya. Ini menjelaskan temuan uji 3.1.3 (siswa dicatat Terlambat walau absen sebelum jam selesai) | Belum ada usulan. Jika jawabannya "ya", itu perubahan aturan dan butuh tiket baru | Sebelum demo |
+| D-10 | Bagaimana dengan siswa yang orang tuanya belum menyetujui pemakaian data (UU PDP)? | Belum ada fitur persetujuan | Absensi tetap berjalan agar siswa tidak dirugikan. Admin melihat daftar siswa yang belum disetujui orang tuanya. Koordinat GPS dihapus setelah masa simpan | I4-20, yang ditunda (D-21) |
 | D-13 | Aplikasi di-hosting di mana untuk demo dan pemakaian? | Belum dipilih | Pilihan mudah: Vercel + database terkelola (Neon/Supabase). Pilihan mandiri: VPS dengan Docker. Wajib HTTPS, karena kamera dan GPS tidak jalan tanpanya. Lampiran izin disimpan di folder server (D-05), jadi hosting perlu penyimpanan permanen, atau modul lampiran diganti ke penyimpanan awan | T-04 |
 | D-14 | Apakah tambahan struktur database dicatat sebagai revisi SRS? | Database sudah berbeda dari class diagram SRS (lihat `5-database.md` bagian 2) | Ya, bersama usulan revisi SRS di `1-rencana.md` bagian 6 | MD-11 |
-| D-15 | Apakah aplikasi mobile (Sprint 4) dikerjakan? | Masih usulan, perlu persetujuan tim dan dosen karena mengubah lingkup (NFR-08: berbasis web) | Lihat 1.2 | Sprint 4 |
+| D-15 | Apakah aplikasi mobile (Sprint 4) dikerjakan? | Masih usulan, perlu persetujuan tim dan dosen karena mengubah lingkup (NFR-08: berbasis web) | Lihat 1.1 | Sprint 4 |
 
 Keputusan yang **sudah berjalan** tetapi masih perlu **dikonfirmasi ke dosen**: absen selesai menggantikan pemantauan keluar area (bagian 3, keputusan 4 November 2026). Ini mengubah cara memenuhi FR-10 di SRS.
 
-### 1.1 Revisi D-01: siapa yang membuat dispensasi (sudah diputuskan)
+### 1.1 Usulan Sprint 4: aplikasi Android untuk siswa dan orang tua
 
-**Diputuskan 6 Desember 2026: pilihan (f).** Wali kelas membuat dispensasi untuk siswa kelasnya, Admin TU untuk siswa kelas mana pun. Alasannya, hasil uji 3 Desember (penguji guru dan penguji Admin TU) sama-sama meminta dispensasi hanya dari wali kelas. Isi di bawah ini adalah pembahasan sebelum keputusan.
-
-**Kenapa dibuka lagi.** D-01 (semua guru boleh) disepakati dengan anggapan dispensasi biasanya dibuat guru pembina kegiatan. Riset tambahan tidak menemukan sumber untuk anggapan itu (`4-riset-sekolah.md` bagian 2.5). Di contoh nyata, surat dispensasi adalah surat resmi sekolah:
-
-- SOP SMK Al-Had Nusantara (2018): surat dibuat **TU**, atau langsung oleh **bidang kesiswaan** untuk lomba atas nama sekolah. Ditandatangani **wakasek kesiswaan**, diketahui **kepala sekolah**.
-- SMKN 1 Cipanas (2017): ditandatangani **wakasek kesiswaan** atas nama kepala sekolah.
-- SMAN 37 Jakarta (2025/2026): lomba di luar sekolah dibuktikan **surat izin kepala sekolah**.
-
-**Masalah aturan sekarang.** Satu guru bisa membuat dispensasi untuk siswa mana pun, sampai 186 hari, tanpa persetujuan orang lain. Selama itu siswa tidak dihitung alpa. Dua penguji juga menganggap aturan ini aneh.
-
-**Pilihan:**
-
-| Pilihan | Cara kerja | Catatan |
-|---|---|---|
-| (a) Semua guru | Seperti sekarang | Tidak sesuai contoh nyata |
-| (d) Admin TU saja | TU menginput dispensasi dari surat yang sudah ditandatangani, dengan nomor surat. Guru dan wali kelas hanya melihat | Sama dengan alur kertas: TU memang mengetik dan mengarsipkan suratnya |
-| (e) Guru mengusulkan, TU menyetujui | Dispensasi dari guru menunggu persetujuan TU | Menambah langkah, padahal persetujuan sudah terjadi lewat tanda tangan di surat |
-| (f) Wali kelas dan Admin TU | Wali kelas untuk siswa kelasnya, Admin TU untuk siswa kelas mana pun | **Dipilih.** Wali kelas kenal siswanya. Lomba yang pesertanya dari banyak kelas dicatat Admin TU sekaligus, atau oleh tiap wali kelas |
-
-**Usulan awal: (d).**
-- Persetujuan sudah terjadi di atas kertas sebelum sampai ke sistem. Sistem cukup mencatat surat yang sudah sah.
-- Menutup celah "satu guru bisa menghapus alpa siswa mana pun".
-- Surat yang terlambat sampai ke TU tetap bisa dicatat, karena dispensasi boleh diinput sampai 7 hari setelah tanggal kegiatan.
-
-**Akibatnya:**
-- Sebelum TU menginput, siswa sementara tampil alpa di rekap.
-- Pekerjaan TU bertambah sedikit. Form yang ada sudah bisa memilih banyak siswa sekaligus.
-- Guru tidak lagi membuat dispensasi. Menu guru jadi lebih sederhana.
-
-**Yang tidak berubah:** dispensasi tetap dihitung hadir, tetap menjadi kolom tersendiri di rekap, dan tetap tidak diajukan lewat form izin siswa.
-
-### 1.2 Usulan Sprint 4: aplikasi Android untuk siswa dan orang tua
-
-Rinciannya ada di `2-pekerjaan.md` bagian 4. Jika disetujui, masih ada pertanyaan berikut:
+Rinciannya ada di `2-pekerjaan.md` bagian 3. Jika disetujui, masih ada pertanyaan berikut:
 
 1. Jika siswa keluar area sekolah saat pelajaran, apakah hanya dicatat sebagai keterangan, atau status kehadirannya berubah?
 2. Berapa lama di luar area baru dicatat (misalnya lebih dari 5 menit), supaya GPS yang meleset di tepi radius tidak menghasilkan catatan palsu?
@@ -64,6 +28,8 @@ Rinciannya ada di `2-pekerjaan.md` bagian 4. Jika disetujui, masih ada pertanyaa
 5. Layanan notifikasi apa yang dipakai (misalnya Firebase Cloud Messaging)?
 
 ## 2. Menunggu Jawaban Sekolah
+
+Halaman Aturan sekolah (I4-13) ditunda (D-21), jadi nilai yang di tabel ini tertulis "Aturan sekolah" tetap memakai nilai sementara sampai halaman itu dibuat.
 
 Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, bukan aturan nasional. Jadi jawaban dari SMK Putra Perdana Indonesia (wakasek kesiswaan, wali kelas, guru BK, TU) lebih kuat daripada hasil riset. Sampai ada jawaban, sistem memakai nilai sementara, dan sebagian besar nilainya bisa diubah Admin tanpa mengubah kode.
 
@@ -109,12 +75,12 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 
 | Kode | Keputusan | Catatan |
 |---|---|---|
-| D-01 | Dispensasi dibuat **wali kelas** untuk siswa kelasnya, dan **Admin TU** untuk siswa kelas mana pun. Wali kelas melihat semua dispensasi kelasnya beserta nama pembuatnya | Direvisi 6 Desember 2026 (lihat 1.1). Sebelumnya semua guru boleh, untuk siswa kelas mana pun |
+| D-01 | Dispensasi dibuat **wali kelas** untuk siswa kelasnya, dan **Admin TU** untuk siswa kelas mana pun. Wali kelas melihat semua dispensasi kelasnya beserta nama pembuatnya | Direvisi 6 Desember 2026 (lihat 3.6). Sebelumnya semua guru boleh, untuk siswa kelas mana pun |
 | D-02 | Password awal siswa hasil impor = NIS, dan wajib diganti saat login pertama | Paling mudah untuk Admin. Diperiksa lagi 10 Desember 2026: wajib ganti tidak mencegah teman yang tahu NIS login lebih dulu, lalu mengganti password akun itu. Risiko ini **diterima**, dan perilakunya tetap. Usulan yang tidak dipilih: password awal acak yang dicetak per kelas, atau login pertama hanya saat wali kelas membuka waktu aktivasi |
 | D-03 | Kelas menjadi tabel sendiri, dan semua data memakai kelas dari tabel itu (versi lengkap) | Menggantikan versi ringan dari masukan dosen. Data development boleh direset |
 | D-04 | Izin dihitung **per pelajaran** untuk persentase kehadiran, dan **per hari** untuk bahan rapor, di kolom terpisah | |
 | D-05 | Lampiran surat izin dan surat dokter disimpan di **folder server** (`uploads/`), bukan di database. Jenis file: foto JPG/PNG atau **PDF**, maksimal 2 MB. Lampiran disimpan sampai **akhir semester berikutnya** setelah semester tanggal izin, lalu filenya dihapus otomatis; data izinnya tetap ada | Diputuskan 7 Desember 2026. Masa simpan bisa diubah Admin di Pengaturan. Semua akses file lewat satu modul, jadi bisa dipindah ke penyimpanan awan (S3/R2) tanpa mengubah halaman jika hosting (D-13) tidak punya disk permanen. Rinciannya di I4-16 |
-| D-06 | Iterasi 4 memakai satu migrasi baru. Setelah pull, setiap anggota tim mereset database lalu mengisi data contoh | Perintahnya ada di `2-pekerjaan.md` bagian 3 |
+| D-06 | Iterasi 4 memakai satu migrasi baru. Setelah pull, setiap anggota tim mereset database lalu mengisi data contoh | Perintahnya `npm run db:reset`, lihat tabel "Perintah Penting" di `README.md` folder utama |
 | D-07 | Jadwal terikat semester. Untuk jadwal yang sudah dipakai sesi, kelas dan mapel dikunci, sedangkan guru, hari, dan jam boleh diubah. Jadwal yang tidak dipakai lagi dinonaktifkan, tidak dihapus. Ada tombol salin jadwal dari semester lain | |
 | D-08 | Kolom peninggalan pemantauan lokasi berkala dihapus | |
 | | Form izin siswa hanya untuk **izin** (keperluan pribadi atau keluarga) dan **sakit**. Dispensasi punya alur sendiri | |
@@ -125,13 +91,13 @@ Sebagian besar aturan absensi ditetapkan tata tertib masing-masing sekolah, buka
 
 | Kode | Keputusan | Catatan |
 |---|---|---|
-| D-16 | Aplikasi dipindah dari Next.js + Prisma ke **SvelteKit + Drizzle**. Database PostgreSQL, alamat halaman, tampilan, dan aturan absensi tidak berubah | Alasan, rencana, dan hasilnya ada di `6-migrasi-sveltekit.md` |
+| D-16 | Aplikasi dipindah dari Next.js + Prisma ke **SvelteKit + Drizzle**. Database PostgreSQL, alamat halaman, tampilan, dan aturan absensi tidak berubah | Alasan, rencana, dan hasilnya ada di `arsip/migrasi-sveltekit.md`. Aturan kerja dan jebakan yang masih berlaku ada di `6-catatan-programmer.md` |
 | | Selama migrasi, aplikasi Next.js dibekukan. Isinya hanya perbaikan bug untuk demo. Fitur iterasi 4 langkah 2 sampai 6 (I4-13 sampai I4-22) dibangun langsung di aplikasi baru | Supaya fitur tidak dibuat dua kali |
 | | Demo (pertemuan 14) memakai aplikasi Next.js, kecuali peralihan (MG-18) sudah selesai dan semua tes lulus sebelum demo | |
 
 ### 3.5 Dari uji "pengguna nakal" (diputuskan 11 Desember 2026)
 
-Rincian temuannya ada di `2-pekerjaan.md` rincian 2.3 (PU-19).
+Rincian temuannya ada di `arsip/perbaikan-hasil-uji.md` bagian 5 (PU-19).
 
 | Kode | Keputusan | Catatan |
 |---|---|---|
@@ -141,3 +107,47 @@ Rincian temuannya ada di `2-pekerjaan.md` rincian 2.3 (PU-19).
 | | Cara login yang sekarang dipindah apa adanya (JWT dengan `jose`, password `argon2`). Better Auth bisa dicoba setelah peralihan | Password semua akun tetap berlaku |
 | | Drizzle versi `1.0.0-rc.6`, dikunci tanpa `^` | Versi RC. Naik versi hanya dengan sengaja, setelah membaca catatan rilisnya |
 | | Aplikasi dijalankan dengan Node.js (`adapter-node`), di server sendiri atau Docker. Jika hosting yang dipilih di D-13 adalah Vercel, adapter-nya diganti | |
+
+### 3.6 Revisi D-01: siapa yang membuat dispensasi (diputuskan 6 Desember 2026)
+
+**Diputuskan 6 Desember 2026: pilihan (f).** Wali kelas membuat dispensasi untuk siswa kelasnya, Admin TU untuk siswa kelas mana pun. Alasannya, hasil uji 3 Desember (penguji guru dan penguji Admin TU) sama-sama meminta dispensasi hanya dari wali kelas. Isi di bawah ini adalah pembahasan sebelum keputusan.
+
+**Kenapa dibuka lagi.** D-01 (semua guru boleh) disepakati dengan anggapan dispensasi biasanya dibuat guru pembina kegiatan. Riset tambahan tidak menemukan sumber untuk anggapan itu (`4-riset-sekolah.md` bagian 2.5). Di contoh nyata, surat dispensasi adalah surat resmi sekolah:
+
+- SOP SMK Al-Had Nusantara (2018): surat dibuat **TU**, atau langsung oleh **bidang kesiswaan** untuk lomba atas nama sekolah. Ditandatangani **wakasek kesiswaan**, diketahui **kepala sekolah**.
+- SMKN 1 Cipanas (2017): ditandatangani **wakasek kesiswaan** atas nama kepala sekolah.
+- SMAN 37 Jakarta (2025/2026): lomba di luar sekolah dibuktikan **surat izin kepala sekolah**.
+
+**Masalah aturan sekarang.** Satu guru bisa membuat dispensasi untuk siswa mana pun, sampai 186 hari, tanpa persetujuan orang lain. Selama itu siswa tidak dihitung alpa. Dua penguji juga menganggap aturan ini aneh.
+
+**Pilihan:**
+
+| Pilihan | Cara kerja | Catatan |
+|---|---|---|
+| (a) Semua guru | Seperti sekarang | Tidak sesuai contoh nyata |
+| (d) Admin TU saja | TU menginput dispensasi dari surat yang sudah ditandatangani, dengan nomor surat. Guru dan wali kelas hanya melihat | Sama dengan alur kertas: TU memang mengetik dan mengarsipkan suratnya |
+| (e) Guru mengusulkan, TU menyetujui | Dispensasi dari guru menunggu persetujuan TU | Menambah langkah, padahal persetujuan sudah terjadi lewat tanda tangan di surat |
+| (f) Wali kelas dan Admin TU | Wali kelas untuk siswa kelasnya, Admin TU untuk siswa kelas mana pun | **Dipilih.** Wali kelas kenal siswanya. Lomba yang pesertanya dari banyak kelas dicatat Admin TU sekaligus, atau oleh tiap wali kelas |
+
+**Usulan awal: (d).**
+- Persetujuan sudah terjadi di atas kertas sebelum sampai ke sistem. Sistem cukup mencatat surat yang sudah sah.
+- Menutup celah "satu guru bisa menghapus alpa siswa mana pun".
+- Surat yang terlambat sampai ke TU tetap bisa dicatat, karena dispensasi boleh diinput sampai 7 hari setelah tanggal kegiatan.
+
+**Akibatnya:**
+- Sebelum TU menginput, siswa sementara tampil alpa di rekap.
+- Pekerjaan TU bertambah sedikit. Form yang ada sudah bisa memilih banyak siswa sekaligus.
+- Guru tidak lagi membuat dispensasi. Menu guru jadi lebih sederhana.
+
+**Yang tidak berubah:** dispensasi tetap dihitung hadir, tetap menjadi kolom tersendiri di rekap, dan tetap tidak diajukan lewat form izin siswa.
+
+### 3.7 Lingkup dan cara memutuskan (11 Desember 2026)
+
+| Kode | Keputusan | Catatan |
+|---|---|---|
+| D-21 | **Lingkup dibekukan sampai demo.** Yang dikerjakan hanya pekerjaan di `2-pekerjaan.md` bagian 1: uji, hosting, data demo, revisi SRS, dan perbaikan bug. Sisa iterasi 4 (I4-13 sampai I4-15, I4-17 sampai I4-20) ditunda | Sebagian besar sisa iterasi 4 berasal dari riset cara sekolah sungguhan, bukan dari SRS, dan prioritasnya "sebaiknya". Rancangannya tetap disimpan di `arsip/iterasi-4-langkah-2-6.md`. Sprint 4 (D-15) tetap usulan |
+| D-22 | **Keputusan teknis dan tampilan diambil langsung oleh pembuat perubahan**, lalu dicatat di bagian ini. Yang dibahas tim hanya hal yang mengubah lingkup, butuh biaya atau pihak luar, atau berisiko | Supaya pekerjaan tidak tertahan menunggu rapat untuk hal kecil. Keputusannya tetap bisa diubah jika tim tidak setuju |
+| D-09 | Tahun ajaran dan semester yang berjalan ditentukan otomatis dari tanggal hari ini. Saat libur antarsemester, dipakai semester terakhir yang sudah dimulai | Sudah berjalan sejak iterasi 4. Admin tidak perlu "mengaktifkan" apa pun |
+| D-11 | Izin siswa yang pindah kelas dikonfirmasi wali kelas dari kelas siswa hari ini | Sudah berjalan. Izin yang masih menunggu ikut pindah ke wali kelas baru, tidak tertahan di wali kelas lama |
+| D-12 | "Buka sesi lagi" dan perubahan jadwal **tidak** menggeser batas terlambat. Batasnya tetap 5 menit setelah sesi pertama kali dibuka | Sudah berjalan. Jika batasnya ikut bergeser, siswa yang datang terlambat bisa tercatat tepat waktu hanya karena guru menutup lalu membuka sesi lagi |
+| D-20 | **Angka di dashboard Admin TU hanya menghitung sesi pelajaran**, sama dengan laporan. Sesi kegiatan tetap tampil di tabel sesi hari ini dengan tanda "Kegiatan", dan jumlahnya ditulis terpisah | Ditemukan di uji 7 Desember 2026: dashboard sempat menjumlahkan sesi kegiatan, sehingga angkanya berbeda dengan laporan. Diterapkan 11 Desember 2026 (`src/lib/server/attendance/dashboard.ts`) |

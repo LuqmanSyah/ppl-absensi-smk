@@ -27,7 +27,7 @@ test("formatBytes", () => {
   assert.equal(formatBytes(1.4 * 1024 * 1024), "1,4 MB");
 });
 
-describe("sickSchoolDays (contoh di docs/2-pekerjaan.md I4-16)", () => {
+describe("sickSchoolDays (contoh di docs/arsip/iterasi-4-langkah-2-6.md I4-16)", () => {
   // Senin 7 Desember 2026. Hari sekolah Senin sampai Jumat, kecuali tanggal libur.
   const holidays = new Set<string>();
   const isSchoolDay = (d: string) => weekdayOf(d) <= 5 && !holidays.has(d);

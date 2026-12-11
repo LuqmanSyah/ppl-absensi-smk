@@ -89,7 +89,7 @@ Ada lima jenis acara yang perlu dibedakan:
 ### 4.3 Dispensasi (kasus D)
 
 - Jenis pengajuan baru: Dispensasi.
-- Berbeda dengan izin dan sakit, dispensasi **dibuat oleh guru, wali kelas, atau Admin TU**, bukan diajukan siswa, dan bisa untuk banyak siswa sekaligus. Contohnya pembina lomba memilih 5 siswa untuk tanggal tertentu. (Diusulkan diubah menjadi hanya Admin TU, lihat `../3-keputusan.md` bagian 1.1.)
+- Berbeda dengan izin dan sakit, dispensasi **dibuat oleh guru, wali kelas, atau Admin TU**, bukan diajukan siswa, dan bisa untuk banyak siswa sekaligus. Contohnya pembina lomba memilih 5 siswa untuk tanggal tertentu. (Kemudian diubah menjadi hanya wali kelas dan Admin TU, lihat `../3-keputusan.md` bagian 3.6.)
 - Langsung disetujui, dan siswa itu tidak dihitung alpa pada tanggal tersebut.
 - Di rekap ditampilkan sebagai kolom tersendiri, tidak digabung dengan izin.
 

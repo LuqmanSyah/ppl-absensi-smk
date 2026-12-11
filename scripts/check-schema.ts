@@ -3,7 +3,7 @@
 // atau belum dijalankan di database itu (`npm run db:migrate`).
 //
 // Caranya menjalankan `drizzle-kit push --explain`, yang hanya menampilkan rencana perubahan tanpa
-// mengubah database (aturan 9 di docs/6-migrasi-sveltekit.md). Skema dianggap sama jika rencananya kosong,
+// mengubah database (aturan 4 di docs/6-catatan-programmer.md). Skema dianggap sama jika rencananya kosong,
 // kecuali satu hal yang memang tidak bisa ditulis di skema Drizzle: EXCLUDE pada riwayat kelas.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";

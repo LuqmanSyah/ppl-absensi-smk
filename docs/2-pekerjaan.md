@@ -1,12 +1,6 @@
 # Pekerjaan yang Belum Selesai
 
-Semua pekerjaan yang belum selesai ada di sini. Pekerjaan yang sudah selesai dipindah ke folder `arsip/`.
-
-**Status per 3 Desember 2026.** Pekerjaan berikut sudah selesai dan sudah digabung ke `main` (PR #1 sampai #17):
-- Sprint 0 sampai 3
-- Masukan dosen MD-01 sampai MD-10
-- Perbaikan hasil uji PU-01 sampai PU-15
-- Iterasi 4 langkah 1 (I4-01 sampai I4-12)
+Semua pekerjaan yang belum selesai ada di sini. Pekerjaan yang sudah selesai dipindah ke folder `arsip/`. Kode mana ada di file mana tercatat di kamus kode, `README.md` di folder ini. Gambaran per tahap ada di `1-rencana.md` bagian 2.
 
 Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung ke `main`. Prioritas: **M** wajib, **S** sebaiknya, **C** boleh dilewati. Arti kode ada di `README.md` di folder ini.
 
@@ -16,7 +10,6 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 |---|---|---|---|---|---|
 | **Sebelum demo** | | | | | |
 | PU-18 | Jalankan butir uji yang belum diuji (rincian 2.1) | | M | | [ ] |
-| PU-19 | Perbaiki temuan uji "pengguna nakal" 10 Desember 2026 (rincian 2.3) | | M | | [~] |
 | T-01 | Uji menyeluruh setiap peran dengan 19 skenario di `1-rencana.md` bagian 5 | | M | | [ ] |
 | T-02 | Uji di beberapa HP (Android dan iPhone) dan browser | | M | | [ ] |
 | T-03 | Perbaiki bug prioritas tinggi dari hasil uji | T-01, T-02 | M | | [ ] |
@@ -24,22 +17,12 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 | T-05 | Cocokkan ulang daftar kebutuhan di SRS (lampiran) dengan fitur yang sudah jadi | | M | | [ ] |
 | T-06 | Siapkan akun dan data demo untuk presentasi | T-04 | M | | [ ] |
 | MD-11 | Perbarui dokumen SRS. Usulan revisinya ada di `1-rencana.md` bagian 6 | D-14 | M | | [~] |
-| S0-07 | Pastikan semua anggota tim bisa menjalankan project dari nol | | M | | [ ] |
+| S0-07 | Pastikan semua anggota tim bisa menjalankan project dari nol. Database lokal yang dibuat sebelum 6 Desember 2026 harus direset dulu dengan `npm run db:reset`, karena sejak itu struktur database diatur Drizzle | | M | | [ ] |
 | **Sisa iterasi 4 langkah 1** | | | | | |
 | I4-11 | Cek tampilan di HP Android sungguhan dengan ukuran huruf sistem besar (panduan uji butir 7.9). Sejauh ini baru dicek lewat tes otomatis | | S | | [~] |
 | I4-12 | Panduan uji yang baru dijalankan oleh orang selain pembuatnya | | M | | [~] |
-| | Setiap anggota tim mereset database lokalnya (perintah di bagian 3) | | M | | [ ] |
-| **Iterasi 4 langkah 2 sampai 6** | | | | | |
-| I4-13 | Halaman Aturan sekolah | | S | | [ ] |
-| I4-14 | Rekap rapor per semester | | M | | [ ] |
-| I4-15 | Kunci rekap semester | I4-14 | S | | [ ] |
-| I4-16 | Lampiran surat izin dan surat dokter | | S | | [~] |
-| I4-17 | Satu siswa bisa punya lebih dari satu orang tua | | S | | [ ] |
-| I4-18 | Orang tua bisa mengajukan izin | I4-17 | S | | [ ] |
-| I4-19 | Ringkasan alpa dan terlambat untuk orang tua | | S | | [ ] |
-| I4-20 | Persetujuan orang tua dan masa simpan GPS | D-10, I4-15 | S | | [ ] |
-| I4-21 | QR yang berganti setiap 30 detik | | S | | [~] |
-| I4-22 | Dispensasi hanya dari wali kelas dan Admin TU | D-01 revisi | S | | [~] |
+| **Sisa migrasi SvelteKit** | | | | | |
+| MG-19 | Ukur RAM dan kecepatan aplikasi lama (MG-01, dari commit `ba8ba77`) dan aplikasi sekarang dengan `scripts/ukur.ts`, lalu isi tabel di `arsip/migrasi-sveltekit.md` bagian 12. Membuktikan alasan pindah (D-16) | | C | | [ ] |
 
 **Presentasi (pertemuan 14):**
 - [ ] Skenario demo disusun dan dilatih
@@ -52,17 +35,30 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 
 ### 2.1 PU-18 Butir uji yang belum dijalankan
 
-Butir berikut masih kosong di file hasil uji `pengujian/hasil/2026-12-03/`. Nomor butir mengikuti `pengujian/panduan-uji.md`.
+Sudah ada dua putaran uji: 3 Desember 2026 oleh tim (`pengujian/hasil/2026-12-03/`), dan 7 Desember 2026 di browser laptop dengan daftar menu (`pengujian/hasil/2026-12-07/`). Nomor butir mengikuti `pengujian/panduan-uji.md`.
 
-| Butir | Isi | PIC | Status |
-|---|---|---|---|
-| 2.1.6 | Admin mencatat absen manual dari daftar hadir di dashboard | | [ ] |
-| 3.2.6 | Guru membuka sesi lagi setelah ditutup | | [ ] |
-| 3.2.7 | Daftar hadir sesi kemarin tidak punya tombol Absen manual | | [ ] |
-| 5.1 sampai 5.4 | Orang Tua | | [ ] |
-| 6.1 sampai 6.8 | Guru BK | | [ ] |
-| 7.1 sampai 7.9 | HP sungguhan (Android dan iPhone) | | [ ] |
-| 8.1 sampai 8.11 | Angka di dashboard cocok dengan data | | [ ] |
+**Masih perlu diuji orang.** Butir ini tidak bisa diwakili tes otomatis, karena butuh HP sungguhan, mata manusia, atau perbandingan angka antarhalaman.
+
+| Butir | Isi | Kapan dikerjakan | PIC | Status |
+|---|---|---|---|---|
+| 7.1 sampai 7.9 | HP sungguhan (Android dan iPhone): kamera, GPS asli, ukuran huruf besar | Bersama T-02 | | [ ] |
+| 2.16.3 | Browser diperbesar 200%: tidak ada teks terpotong atau tombol tertutup | Bersama T-02 | | [ ] |
+| 2.16.4 | Mengisi form hanya dengan keyboard | Bersama T-02 | | [ ] |
+| 8.1 sampai 8.11 | Angka di dashboard cocok dengan data, dengan skenario persis bagian 8 | Bersama T-01 | | [ ] |
+| 2.10 | Admin membuka lampiran PDF di menu Izin & Sakit (terbuka di tab baru) | Bersama T-01 | | [ ] |
+
+**Sudah dicek tes otomatis.** Butir berikut tidak perlu diuji manual lagi, karena tesnya berjalan setiap kali `npm run test:e2e`. Nama tes tertulis di kolom kanan.
+
+| Butir | Isi | Tes otomatis |
+|---|---|---|
+| 2.11.6 | Kolom Menunggu di laporan bertambah selama izin belum dikonfirmasi, Alpa tidak | PU-10 di `e2e/17-hasil-uji-iterasi-2.spec.ts` |
+| 2.11.7 | Sakit beberapa hari, tetapi sesi hanya dibuka di sebagian hari: Sakit dihitung per sesi, Hari sakit per hari | PU-11 di `e2e/17-hasil-uji-iterasi-2.spec.ts` |
+| 3.1.3 | Kartu jadwal yang jamnya sudah lewat menulis "Jam pelajaran sudah selesai." | G-02 di `e2e/11-attendance.spec.ts` |
+| 3.1.6 | Guru bukan wali kelas melihat siapa yang mengonfirmasi izin | PU-07 di `e2e/17-hasil-uji-iterasi-2.spec.ts` |
+| 3.2.7 | Daftar hadir sesi kemarin tidak punya tombol Absen manual | M-03 di `e2e/15-masukan-dosen.spec.ts` |
+| 4.2.11 | Internet putus tepat saat absen dikirim: pesan jelas, lalu bisa dicoba lagi | S-07 di `e2e/11-attendance.spec.ts` |
+| 4.2.13 | Terlambat absen selesai ditolak, dan guru melihat tanda Tidak absen selesai | C-04 dan C-05 di `e2e/13-checkout.spec.ts` |
+| 4.3.11, 4.3.12 | Sakit 5 hari sekolah atau lebih wajib surat dokter, termasuk perpanjangan | L-05 di `e2e/20-lampiran-izin.spec.ts` |
 
 ### 2.2 Pertanyaan untuk penguji
 
@@ -72,196 +68,7 @@ Tanyakan ke penguji yang menulis catatannya:
 2. **`3-guru.txt` butir 3.4.4** menulis "masih membingungkan untuk tampilannya". Bagian layar mana yang membingungkan? Dugaan sementara: guru mapel tidak melihat izin siswa di beranda. Ini sudah diperbaiki di PU-07.
 3. **`1-login-keamanan.txt` butir 1.4 (PU-02):** apa langkah persisnya saat tombol Masuk macet di "Memproses..."? Apakah logout dulu, atau langsung membuka `/login` saat masih login? Akun apa saja, dan berapa tab? Masalah ini belum bisa diulang oleh tim. Berganti akun belasan kali di mode dev dan mode production selalu berhasil. Dugaan sementara: halaman yang pertama kali dibuka di mode dev memang lambat.
 
-### 2.3 PU-19 Temuan uji "pengguna nakal"
-
-Pada 10 Desember 2026 aplikasi diuji dengan sengaja mencari celah: siswa, guru, orang tua, BK, dan admin yang mencoba cara yang tidak terpikir oleh pengguna biasa. Semua nomor sudah ditangani dan menunggu ditinjau. Tes otomatisnya ada di `e2e/21-uji-pengguna-nakal.spec.ts`, kecuali nomor 1 dan 3.
-
-| No. | Temuan | Penanganan |
-|---|---|---|
-| 1 | Siswa bisa absen Hadir dari rumah dengan foto QR dan GPS palsu | QR berganti setiap 30 detik, dan absen dengan GPS yang tidak wajar ditandai "Lokasi perlu dicek" (I4-21) |
-| 2 | Akun teman bisa direbut, karena password awal = NIS | Risiko diterima, tidak diubah (D-02) |
-| 3 | PDF berisi script lolos jika script-nya disembunyikan di balik komentar | PDF dibaca seperti pembaca PDF (I4-16) |
-| 4 | Pengajuan izin yang dikirim bersamaan (dua tab, HP lambat) bisa tersimpan dobel | Aturan di database menolak izin yang tanggalnya bertumpang tindih (`5-database.md` bagian 6.17). Kiriman untuk siswa yang sama disimpan bergiliran, supaya banyak kiriman sekaligus tidak membuat database macet (*deadlock*). Siswa melihat pesan biasa "Sudah ada pengajuan lain..." |
-| 5 | Siapa pun bisa mengunci akun orang lain dengan 5 kali salah password, termasuk akun guru. 20 percobaan bersamaan sempat memeriksa password 10 kali | Perangkat yang pernah berhasil login tidak ikut terkunci (D-17). Percobaan bersamaan sekarang tetap dibatasi 5 kali |
-| 6 | Keluar tidak mematikan token login. Ganti password juga tidak mengeluarkan perangkat lain | Tabel baru `login_sessions` (D-18). Keluar menghapus sesi perangkat itu. Ganti password, atau password diganti Admin, mengeluarkan perangkat lain. Akun yang dinonaktifkan keluar dari semua perangkat |
-| 7 | Siswa yang sakitnya sudah disetujui tetap bisa scan QR, tanpa tanda apa pun di layar guru | Absen tetap diterima. Di daftar hadir muncul tanda "Sakit disetujui" beserta penjelasan singkat (D-19) |
-| 8 | Halaman error 500 karena karakter null (di login, pencarian Admin, alasan izin) dan tanggal mustahil (misalnya 2026-13-01 atau 30 Februari) | Karakter null di alamat halaman ditolak dengan pesan "Alamat halaman tidak valid". Di isian form, karakter null dibuang. Semua isian tanggal memeriksa tanggalnya benar-benar ada (`src/lib/validation/common.ts`) |
-| 9 | Alasan yang hanya berisi karakter tak terlihat (zero-width) diterima, dan tampak kosong di layar guru | Karakter tak terlihat dibuang sebelum panjang alasan diperiksa. Berlaku untuk semua isian teks |
-| 10 | Setelah Keluar, tombol Back masih menampilkan halaman lama | Halaman milik pengguna yang login tidak disimpan di cache browser |
-| 11 | Link QR palsu tetap meminta izin lokasi dulu, baru ditolak | Link QR diperiksa saat halaman dibuka. QR yang dipindai dengan bentuk yang salah ditolak sebelum mengambil lokasi |
-
-**Yang perlu diketahui setelah perubahan ini:**
-- Semua pengguna harus login ulang sekali setelah perubahan ini dipasang, karena token login lama tidak punya sesi di tabel `login_sessions`.
-- Migrasi `izin_tidak_tumpang_tindih` gagal jika database sudah berisi izin dobel. Cara mencarinya ditulis di awal file migrasinya.
-- Perangkat dikenal disimpan sebagai cookie di browser selama 180 hari. Satu browser hanya mengingat akun terakhir yang berhasil login di sana.
-
-## 3. Rincian: Iterasi 4 Langkah 2 sampai 6
-
-**Cara kerja.** Setiap langkah dikerjakan di branch sendiri, dibuat dari `main`. Setiap langkah yang mengubah database membawa migrasi, dan migrasinya diumumkan ke tim.
-
-**Setelah mengambil (pull) perubahan yang membawa migrasi besar**, setiap anggota tim menjalankan:
-
-```bash
-npm install
-npm run db:reset   # menghapus data lokal, lalu menjalankan semua migrasi dan mengisi data contoh
-```
-
-Untuk migrasi kecil, cukup `npm run db:migrate`. Cara membuat migrasi baru ada di `README.md` bagian "Mengubah Struktur Database".
-
-**Aturan untuk semua pengaturan di halaman Aturan sekolah:**
-- Setiap isian menjelaskan artinya dengan contoh nyata, misalnya "Sesi dibuka 07.00 → tepat waktu sampai 07.05".
-- Setiap perubahan dicatat di audit log, lengkap dengan nilai lama dan nilai baru.
-- Perubahan hanya berlaku ke depan. Status yang sudah tercatat, misalnya Terlambat, tidak dihitung ulang. Kalimat ini ditulis di layar.
-
-### Langkah 2: Aturan Sekolah
-
-#### I4-13 Halaman Aturan sekolah (S)
-
-- Halaman Pengaturan mendapat bagian **Aturan sekolah**, berisi:
-  - batas terlambat dalam menit (sekarang masih di file environment `LATE_AFTER_MINUTES`);
-  - batas menyusulkan izin dalam hari (sekarang masih tertulis di kode, `LEAVE_MAX_BACKDATE_DAYS`);
-  - batas "siswa perlu perhatian", yang sudah ada.
-- `LATE_AFTER_MINUTES` hanya dipakai sebagai nilai awal, sebelum Admin pernah menyimpan pengaturan.
-- Saat angka diubah, contoh di bawah isian ikut berubah, misalnya "Sesi dibuka 07.00 → tepat waktu sampai 07.05".
-- Pengaturan lain di `3-keputusan.md` bagian 2 ditambahkan ke bagian yang sama oleh tiket fiturnya masing-masing.
-
-### Langkah 3: Rekap Rapor
-
-#### I4-14 Rekap rapor per semester (M)
-
-- Rekap per kelas per semester dengan kolom:
-  - NISN, NIS, Nama, Hari sekolah;
-  - Hadir, Sakit, Izin, dan Tanpa Keterangan, dalam hari;
-  - Kehadiran %.
-- Nama kolom sama dengan e-Rapor. Contohnya "Tanpa Keterangan", bukan "Alpa".
-- Cara mengubah hitungan per pelajaran menjadi hitungan per hari ada di `4-riset-sekolah.md` bagian 5.3. Pertanyaan sekolah nomor 5 sampai 7 (`3-keputusan.md` bagian 2) menjadi pengaturan.
-- **Tempat dan unduhan:**
-  - Wali kelas membukanya di Kelas Saya, Admin di Laporan.
-  - Tombol **Salin tabel** (siap ditempel ke Excel atau e-Rapor) dan **Unduh Excel**.
-- **Mengecek angka:** angka bisa diklik untuk melihat daftar tanggalnya. Dengan begitu wali kelas bisa mencocokkan dengan buku atau WhatsApp sebelum mengisi rapor.
-- Jika minimal kehadiran diisi, siswa di bawah batas ditandai dengan teks, bukan hanya warna.
-
-#### I4-15 Kunci rekap semester (S)
-
-- Tabel baru `semester_attendance_summaries` (DB-03), dengan migrasi kecil.
-- Wali kelas atau Admin mengunci rekap kelas setelah melihat pratinjaunya. Setelah dikunci, rapor memakai angka yang tersimpan.
-- **Setelah rekap dikunci:**
-  - Izin atau absen manual yang mengubah tanggal di semester itu hanya bisa dilakukan Admin.
-  - Jika angka terkini berbeda dari angka yang dikunci, halaman rekap memberi tahu, beserta tombol **Buka kunci** untuk Admin.
-
-### Langkah 4: Alur Izin
-
-#### I4-16 Lampiran surat izin dan surat dokter (S)
-
-Melanjutkan PU-16. Sudah dibuat, menunggu ditinjau. Tempat menyimpan file sudah diputuskan di D-05: folder di server.
-
-- **Isian lampiran selalu tampil** di form izin dan sakit sejak awal, dengan label "(opsional)". Untuk izin, lampirannya surat dari orang tua. Untuk sakit, lampirannya surat dokter.
-- **Wajib untuk sakit 5 hari sekolah atau lebih** (keputusan 3 Desember 2026). Angka 5 diatur Admin di halaman Pengaturan, bagian "Lampiran surat izin dan surat dokter" (pindah ke Aturan sekolah jika I4-13 sudah dibuat). Jika sekolah masuk 6 hari seminggu, Admin mengubahnya menjadi 6.
-  - **Hari sekolah** dihitung dengan aturan yang sama dengan rekap rapor (`isSchoolDay` di `src/lib/attendance/report-rules.ts`): hari yang ada jadwal untuk kelas siswa, dikurangi hari libur di kalender sekolah. Sabtu, Minggu, dan tanggal merah tidak dihitung.
-  - **Sakit yang diperpanjang ikut dihitung**, asalkan bersambung, yaitu pengajuan baru dimulai pada hari sekolah berikutnya setelah pengajuan lama selesai.
-  - Contoh:
-
-    | Sakit | Hari sekolah | Surat dokter |
-    |---|---|---|
-    | Senin sampai Jumat | 5 | Wajib |
-    | Rabu sampai Selasa minggu depan | 5 | Wajib |
-    | Senin sampai Kamis | 4 | Opsional |
-    | Senin sampai Rabu, lalu diperpanjang Kamis sampai Jumat | 3 + 2 = 5 | Wajib untuk pengajuan kedua |
-    | Jumat, lalu diperpanjang Senin | Bersambung | Dihitung bersama |
-
-  - Teks bantuan di bawah isian: "Wajib jika sakit 5 hari sekolah atau lebih, misalnya Senin sampai Jumat. Sabtu, Minggu, dan hari libur tidak dihitung."
-  - Jika wajib tetapi kosong, form menolak dengan pesan "Sakit 5 hari sekolah atau lebih wajib melampirkan surat dokter."
-  - Pemeriksaan ini dilakukan di server, bukan hanya di form.
-- **Lampiran bisa disusulkan.** Selama pengajuan belum dikonfirmasi, siswa bisa menambah atau mengganti lampiran lewat tombol **Tambah lampiran** atau **Ganti lampiran** di daftar pengajuannya, karena surat dokter sering baru didapat belakangan (`4-riset-sekolah.md` bagian 2.3). Orang tua menyusul setelah I4-18.
-- **Saat melampirkan:**
-  - Foto bisa diambil langsung dari kamera HP atau dipilih dari galeri.
-  - Gambar dikecilkan di HP sebelum diunggah (sisi terpanjang 1600 piksel), supaya hemat kuota. Ada pratinjau dan tombol **Hapus pilihan** sebelum dikirim.
-  - Jenis file JPG, PNG, atau PDF, maksimal 2 MB. Server memeriksa isi file, bukan hanya namanya. File yang rusak atau tidak lengkap ditolak.
-  - Data tersembunyi di foto dibuang sebelum disimpan: lokasi GPS, jenis HP, komentar, dan sejenisnya, termasuk di foto yang ada di dalam PDF. Arah putar foto tetap disimpan.
-  - PDF yang berisi script atau file sisipan ditolak. Surat biasa tidak pernah membutuhkannya. Script yang disembunyikan di balik komentar PDF (`%`) juga ditemukan, karena PDF dibaca dengan cara yang sama seperti pembaca PDF (celah ini ditemukan saat uji coba 10 Desember 2026).
-- **Wali kelas** melihat lampiran langsung di halaman konfirmasi izin, bisa diperbesar, tanpa perlu mengunduh. Pengajuan tanpa lampiran tetap bisa dikonfirmasi selama lampirannya tidak wajib.
-- **Yang boleh membuka file:** siswa yang bersangkutan, orang tuanya, wali kelasnya (kelas hari ini atau kelas pada tanggal izin), Admin TU, dan Guru BK. Orang lain mendapat "tidak ditemukan". File disajikan lewat `/lampiran/[id]` yang memeriksa hak akses, bukan dari folder `static/`.
-- **Penyimpanan (D-05):** folder `uploads/` di server (bisa diganti lewat `UPLOAD_DIR`), dengan nama file acak. Semua akses file lewat `src/lib/server/attachments.ts`, supaya nanti bisa dipindah ke penyimpanan awan tanpa mengubah halaman.
-- **Kapan file dihapus:**
-  - Lampiran diganti: file lama langsung dihapus.
-  - Pengajuan dibatalkan: lampirannya langsung dihapus.
-  - **Masa simpan berakhir:** lampiran disimpan sampai akhir semester berikutnya setelah semester tanggal izin (angka 1 semester bisa diubah Admin di Pengaturan). Setelah itu filenya dihapus, tetapi data izinnya tetap ada dengan tulisan "Lampiran sudah dihapus karena masa simpan berakhir.". Jika semester berikutnya belum dibuat Admin, file tetap disimpan.
-  - File tanpa data izin (misalnya simpan ke database gagal) ikut dibersihkan.
-  - Pembersihan berjalan otomatis sekali sehari dan bisa dijalankan Admin lewat tombol **Bersihkan sekarang** di Pengaturan. Di sana juga tampil jumlah dan ukuran lampiran yang tersimpan.
-  - Backup (`scripts/backup-db.sh`) ikut menyimpan folder lampiran. Backup lama masih berisi file yang sudah dihapus sampai backup itu terhapus oleh rotasi.
-
-#### I4-17 Lebih dari satu orang tua per siswa (S)
-
-- Tabel `student_guardians` (siswa, orang tua, hubungan: Ayah, Ibu, atau Wali) dan kolom `parents.phone`.
-- Migrasi kecil memindahkan isi `students.parent_id` ke tabel baru, lalu menghapus kolom lamanya.
-- Form siswa bisa menautkan lebih dari satu orang tua. Form orang tua mendapat isian **Nomor WhatsApp**.
-
-#### I4-18 Orang tua bisa mengajukan izin (S)
-
-- Orang tua bisa mengajukan izin atau sakit untuk anaknya, dengan form yang sama dengan form siswa. Jika anaknya lebih dari satu, orang tua memilih anak lebih dulu.
-- **Pengaturan "Izin dari siswa perlu dikonfirmasi orang tua"** (awalnya mati, menunggu jawaban sekolah nomor 4):
-  - Jika aktif dan siswa punya akun orang tua, izin dari siswa berstatus **Menunggu orang tua** sebelum sampai ke wali kelas.
-  - Siswa tanpa akun orang tua tetap langsung ke wali kelas.
-- Wali kelas melihat siapa yang mengajukan: siswa atau orang tua, beserta namanya.
-- Di laporan, status baru ini dihitung sama dengan "Izin menunggu".
-
-#### I4-19 Ringkasan alpa dan terlambat untuk orang tua (S)
-
-- Beranda orang tua menampilkan satu kartu per anak, misalnya "Minggu ini: 1 tanpa keterangan, 2 terlambat", beserta tanggal dan mapelnya. Kejadian terbaru di atas.
-- Tampilannya berupa daftar dengan huruf besar, tanpa tabel lebar yang harus digeser.
-- Notifikasi WhatsApp otomatis belum termasuk.
-
-#### I4-22 Dispensasi hanya dari wali kelas dan Admin TU (S)
-
-Dari hasil uji 3 Desember: guru yang bukan wali kelas siswa bisa membuat dispensasi untuknya. Keputusannya di `3-keputusan.md` bagian 1.1 (pilihan f).
-
-- **Sudah dikerjakan (6 Desember 2026, belum di-merge):**
-  - Server menolak dispensasi dari guru untuk siswa yang hari ini tidak terdaftar di kelas walinya, juga jika kiriman form diubah di browser. Penolakan dicatat di audit log (`DISPENSATION_REJECTED`). Admin TU tetap bisa untuk siswa kelas mana pun.
-  - Menu Dispensasi hanya tampil untuk wali kelas. Guru lain yang membuka alamatnya mendapat penjelasan "Dispensasi dibuat oleh wali kelas siswa atau Admin TU".
-  - Wali kelas hanya bisa memilih kelas walinya. Jika hanya satu kelas, kelasnya langsung terpilih.
-  - Dispensasi lama yang dibuat guru sebelum aturan ini tetap bisa dibatalkan pembuatnya atau Admin TU.
-  - Tes E2E: D-01, D-03, D-04, W-04 di `e2e/15-masukan-dosen.spec.ts`, dan PU-15 di `e2e/18-hasil-uji-iterasi-3.spec.ts`.
-- **Belum:** isian **Nomor surat** di form dispensasi Admin (kolom baru `leave_requests.letter_number`, ikut migrasi langkah 4). Opsional.
-- **Uji ulang:** butir 2.10.3 (`2-admin-tu.txt`) dan 3.3.1 sampai 3.3.5 (`3-guru.txt`).
-
-### Langkah 5: Privasi
-
-#### I4-20 Persetujuan orang tua dan masa simpan GPS (S)
-
-Bergantung pada D-10.
-
-- Tabel `guardian_consents` (orang tua, siswa, versi kebijakan, waktu setuju).
-- Halaman kebijakan privasi singkat dalam bahasa sehari-hari: data apa yang disimpan, untuk apa, siapa yang bisa melihat, dan berapa lama.
-- Orang tua diminta menyetujui saat login pertama, dalam satu layar dengan satu tombol. Kebijakannya bisa dibaca lagi dari menu.
-- Admin melihat daftar siswa yang orang tuanya belum menyetujui, dan bisa mencatat persetujuan yang diterima lewat kertas.
-- **Masa simpan:**
-  - Koordinat GPS dihapus setelah rekap semester dikunci (I4-15), ditambah sejumlah hari. Jumlah harinya diatur di Aturan sekolah.
-  - Hasil pemeriksaan lokasi (di dalam radius atau tidak, dan jaraknya) tetap disimpan.
-
-### Langkah 6: Keamanan QR
-
-#### I4-21 QR yang berganti setiap 30 detik (S)
-
-Tujuannya agar foto QR yang dikirim lewat WhatsApp tidak bisa dipakai teman yang belum datang. Uji coba 10 Desember 2026 membuktikan celah ini: dengan foto QR dan GPS palsu, siswa bisa absen **Hadir** dari jarak 7,7 km. Sudah dibuat, menunggu ditinjau.
-
-- **QR berganti setiap 30 detik.** QR sebelumnya masih diterima 10 detik, untuk menutupi jeda saat memindai dan mengambil lokasi. Isi QR dibuat server dari kode rahasia sesi, jadi tidak bisa ditebak dari QR sebelumnya (`src/lib/server/attendance/qr-code.ts`).
-- **Layar guru:**
-  - QR berganti sendiri tepat saat waktunya habis, tanpa memuat ulang halaman. Di bawahnya ada tulisan kecil "QR berganti setiap 30 detik · N detik lagi".
-  - Jika QR tidak bisa diperbarui (misalnya internet laptop putus), QR memudar dan muncul "QR belum diperbarui dan tidak bisa dipakai. Periksa koneksi internet perangkat ini."
-- **Siswa yang memindai QR lama** melihat pesan "QR Code sudah berganti. Pindai lagi QR yang sedang tampil di layar guru, jangan dari foto." Lokasi yang sudah didapat dipakai lagi saat siswa memindai ulang, jadi tidak perlu menunggu GPS lagi. Penolakan ini dicatat di log audit.
-- **Absen selesai:** setelah memindai, tombol **Ya, absen selesai** berlaku 2 menit, walaupun QR di layar sudah berganti. Tombol itu hanya berlaku untuk siswa yang memindai.
-- **Kiriman yang gagal karena internet putus** (NFR-04) hanya bisa dikirim ulang selama QR-nya masih berlaku. Setelah itu siswa diminta memindai QR lagi.
-- **Tanda "Lokasi perlu dicek" di daftar hadir** (guru dan Admin TU). QR yang berganti tidak menahan siswa yang memalsukan GPS di dalam kelas temannya lewat video call, jadi absen dengan data GPS yang tidak wajar ditandai:
-  - akurasi GPS di bawah 1 m (GPS HP yang asli selalu meleset beberapa meter);
-  - titik yang tepat di pusat lokasi absen (kurang dari 0,5 m);
-  - koordinat yang sama persis dengan siswa lain di sesi yang sama.
-
-  Absen tetap diterima, karena ini hanya dugaan. Guru memastikan siswanya ada di kelas. Koordinat siswa tidak ditampilkan. Aturannya di `locationFlags` (`src/lib/attendance/geo.ts`).
-- **Belum:**
-  - Mode layar penuh untuk proyektor, dengan ukuran QR mengikuti layar.
-  - Guru belum bisa membatalkan absen QR yang ternyata palsu. Sekarang hanya absen manual yang bisa dibatalkan.
-
-## 4. Usulan Sprint 4: Aplikasi Android untuk Siswa dan Orang Tua
+## 3. Usulan Sprint 4: Aplikasi Android untuk Siswa dan Orang Tua
 
 > **Masih usulan** (D-15). Perlu disetujui tim dan dosen, karena SRS menyebut aplikasi berbasis web (NFR-08).
 
@@ -296,7 +103,22 @@ Tujuannya agar foto QR yang dikirim lewat WhatsApp tidak bisa dipakai teman yang
 
 **Hasil S4-01 menentukan kelanjutannya.** Jika geofencing tidak andal di HP uji (terlambat lebih dari beberapa menit, atau mati karena penghemat baterai), S4-06 sampai S4-08 dibatalkan. Aplikasi cukup memberi kamera dan GPS bawaan HP, pengingat, dan notifikasi.
 
-## 5. Ditunda atau di Luar Lingkup
+## 4. Ditunda atau di Luar Lingkup
+
+**Lingkup dibekukan 11 Desember 2026** (D-21 di `3-keputusan.md`). Sampai demo, yang dikerjakan hanya pekerjaan di bagian 1. Pekerjaan berikut ditunda. Rancangan lengkapnya ada di `arsip/iterasi-4-langkah-2-6.md`.
+
+| Kode | Pekerjaan | Prioritas awal |
+|---|---|---|
+| I4-14 | Rekap rapor per semester, dengan nama kolom sama dengan e-Rapor. Jika ada waktu setelah semua pekerjaan wajib, dikerjakan paling dulu | M |
+| I4-13 | Halaman Aturan sekolah (batas terlambat, batas menyusulkan izin) | S |
+| I4-15 | Kunci rekap semester | S |
+| I4-17 | Satu siswa bisa punya lebih dari satu orang tua | S |
+| I4-18 | Orang tua bisa mengajukan izin | S |
+| I4-19 | Ringkasan alpa dan terlambat untuk orang tua | S |
+| I4-20 | Persetujuan orang tua dan masa simpan GPS (bersama D-10) | S |
+| | Sisa I4-16: orang tua menyusulkan lampiran (setelah I4-18) | C |
+| | Sisa I4-21: mode layar penuh untuk proyektor, dan guru bisa membatalkan absen QR yang ternyata palsu | C |
+| | Sisa I4-22: isian Nomor surat di form dispensasi Admin | C |
 
 **Ide yang belum dijadwalkan** (boleh dikerjakan jika waktu cukup):
 - S3-10: grafik ringkasan di dashboard.

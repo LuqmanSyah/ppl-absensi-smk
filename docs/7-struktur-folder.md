@@ -26,7 +26,7 @@ Beberapa folder lain muncul sendiri saat aplikasi dipasang atau dijalankan. Fold
 | `e2e/` | Tes end-to-end (Playwright). Satu file per kelompok fitur, bernomor sesuai urutan pembuatan, misalnya `11-attendance.spec.ts` untuk absensi. `mobile.spec.ts` menguji tampilan HP | Saat menambah fitur, tambahkan tesnya di sini |
 | `scripts/` | Skrip yang dijalankan lewat `npm run`: `seed.ts` (data contoh), `reset-db.ts` (membuat ulang database), `baseline-db.ts`, `check-schema.ts` (mencocokkan skema dengan database), `backup-db.sh` (backup), dan `ukur.ts` (mengukur kecepatan dan RAM, catatan migrasi) | Saat mengubah data contoh atau cara backup |
 | `static/` | Ikon aplikasi, favicon, dan `manifest.webmanifest` (supaya aplikasi bisa dipasang di layar utama HP) | Saat mengganti ikon atau nama aplikasi di HP |
-| `docs/` | Dokumen proyek. Daftar isinya ada di [`README.md`](README.md) | Saat mencari rencana, keputusan, atau panduan uji |
+| `docs/` | Dokumen proyek. Daftar isinya ada di [`README.md`](README.md) | Saat mencari rencana, keputusan, panduan uji, atau aturan kerja programmer (`6-catatan-programmer.md`) |
 | `.github/` | `pull_request_template.md`, daftar periksa yang muncul saat membuat Pull Request | Jarang |
 
 ## 3. Isi `src/`
@@ -110,7 +110,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | Folder | Isinya |
 |---|---|
 | `ui/` | Komponen dasar dari shadcn-svelte: tombol, kartu, isian, label, tabel, badge, peringatan |
-| `form/` | Isian form siap pakai: teks, pilihan, centang, file, lampiran, password, tombol konfirmasi, pesan error |
+| `form/` | Isian form siap pakai: teks, pilihan, centang, file, lampiran, password, tombol konfirmasi, pesan error. `submissions.svelte.ts` mencatat form mana yang terakhir dikirim, supaya pesan dari form lain di halaman yang sama tidak tertinggal |
 | `data-list/` | Bagian halaman daftar: kotak cari, tombol tambah, tautan ubah, baris kosong, badge status |
 | `layout/` | Kerangka halaman: menu admin (`admin-shell`), tampilan HP (`mobile-shell`), daftar menu per peran (`nav-config.ts`), menu pengguna |
 | `attendance/` | Tampilan absensi: tabel rekap, daftar hadir, form absen manual, tabel izin, badge status, filter periode, riwayat siswa |

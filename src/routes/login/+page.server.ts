@@ -57,7 +57,7 @@ async function recentFailures(tx: Tx, username: string, userId: number | undefin
     .where(
       and(
         eq(auditLogs.action, "LOGIN_FAILED"),
-        // Tanggal dibandingkan lewat kolomnya, supaya Drizzle mengirimnya sebagai waktu UTC (bagian 11).
+        // Tanggal dibandingkan lewat kolomnya, supaya Drizzle mengirimnya sebagai waktu UTC (docs/6-catatan-programmer.md bagian 2.3).
         gt(auditLogs.createdAt, since),
         sql`${auditLogs.detail} ->> 'username' = ${username}`,
         did ? sql`${auditLogs.detail} ->> 'device' = ${did}` : sql`${auditLogs.detail} ->> 'device' IS NULL`,
