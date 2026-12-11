@@ -3,7 +3,7 @@
 // I4-16: lampiran surat (opsional, wajib untuk sakit panjang) bisa dikirim bersama pengajuan, atau disusulkan dan
 // diganti selama pengajuan belum dikonfirmasi.
 import { fail } from "@sveltejs/kit";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { dbDate } from "#lib/academic.js";
 import { fieldError, invalidForm, type FormState } from "#lib/forms.js";
 import { parseId } from "#lib/params.js";
@@ -175,7 +175,15 @@ export const actions: Actions = {
 
     // Lampirannya ikut dihapus: baris lewat ON DELETE CASCADE, filenya di sini.
     const fileName = await attachmentFileOf(leave.id);
-    await db.delete(leaveRequests).where(eq(leaveRequests.id, leave.id));
+    // Status diperiksa lagi saat menghapus: wali kelas bisa saja menyetujui di antara pemeriksaan di atas dan baris
+    // ini, dan izin yang sudah disetujui tidak boleh ikut terhapus (bug lama MG-14).
+    const deleted = await db
+      .delete(leaveRequests)
+      .where(and(eq(leaveRequests.id, leave.id), eq(leaveRequests.status, "PENDING")))
+      .returning({ id: leaveRequests.id });
+    if (deleted.length === 0) {
+      return fail(400, { message: "Pengajuan yang sudah diproses tidak bisa dibatalkan." } satisfies FormState);
+    }
     if (fileName) await removeFile(fileName);
     await logAudit({ userId: user.id, action: "LEAVE_CANCEL", entity: "leave_requests", entityId: leave.id });
     return { success: true, message: "Pengajuan dibatalkan." } satisfies FormState;
@@ -197,7 +205,11 @@ export const actions: Actions = {
     if (!file.ok) return fail(400, fieldError("attachment", file.error, formData));
     if (!file.upload) return fail(400, fieldError("attachment", "Pilih foto atau file PDF surat.", formData));
 
-    const { replaced } = await saveAttachment(leave.id, file.upload, user.id);
+    const result = await saveAttachment(leave.id, file.upload, user.id);
+    if (!result.saved) {
+      return fail(400, { message: "Lampiran hanya bisa diubah selama pengajuan belum dikonfirmasi." } satisfies FormState);
+    }
+    const { replaced } = result;
     await logAudit({
       userId: user.id,
       action: replaced ? "LEAVE_ATTACHMENT_REPLACE" : "LEAVE_ATTACHMENT_ADD",

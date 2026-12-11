@@ -29,7 +29,7 @@ import { db } from "./db.js";
 import { isHomeroomOf } from "./homeroom.js";
 import { logger } from "./logger.js";
 import { getStudentClassOn } from "./queries/academic.js";
-import { leaveAttachments } from "./schema.js";
+import { leaveAttachments, leaveRequests } from "./schema.js";
 import { schoolNow } from "./school-time.js";
 import { getAttachmentSettings, saveAttachmentCleanupStatus, type AttachmentCleanupStatus } from "./settings.js";
 
@@ -111,27 +111,46 @@ export function attachmentValues(leaveRequestId: number, fileName: string, uploa
 }
 
 /**
- * Menyimpan lampiran untuk pengajuan yang sudah ada, atau mengganti lampiran lamanya. File lama baru dihapus
+ * Menyimpan lampiran untuk pengajuan yang masih menunggu, atau mengganti lampiran lamanya. File lama baru dihapus
  * setelah data baru tersimpan, jadi jika penyimpanan gagal, lampiran lama tetap utuh.
+ *
+ * Baris pengajuannya dikunci selama menyimpan, dengan syarat statusnya masih menunggu. Wali kelas yang menyetujui
+ * pada saat yang sama harus menunggu sampai lampiran tersimpan, dan lampiran untuk pengajuan yang baru saja
+ * disetujui, ditolak, atau dibatalkan tidak ikut tersimpan. Dua kiriman lampiran untuk pengajuan yang sama juga
+ * disimpan bergiliran. `saved: false` berarti pengajuannya sudah tidak menunggu.
  */
 export async function saveAttachment(leaveRequestId: number, upload: Upload, userId: number) {
   const fileName = await writeUpload(upload);
   try {
-    const existing = await db.query.leaveAttachments.findFirst({
-      where: { leaveRequestId },
-      columns: { id: true, fileName: true, deletedAt: true },
+    const result = await db.transaction(async (tx) => {
+      const [pending] = await tx
+        .select({ id: leaveRequests.id })
+        .from(leaveRequests)
+        .where(and(eq(leaveRequests.id, leaveRequestId), eq(leaveRequests.status, "PENDING")))
+        .for("update");
+      if (!pending) return { saved: false as const };
+
+      const existing = await tx.query.leaveAttachments.findFirst({
+        where: { leaveRequestId },
+        columns: { id: true, fileName: true, deletedAt: true },
+      });
+      const values = attachmentValues(leaveRequestId, fileName, upload, userId);
+      if (existing) {
+        await tx
+          .update(leaveAttachments)
+          .set({ ...values, uploadedAt: new Date(), deletedAt: null })
+          .where(eq(leaveAttachments.id, existing.id));
+      } else {
+        await tx.insert(leaveAttachments).values(values);
+      }
+      return { saved: true as const, replaced: !!existing, oldFile: existing && !existing.deletedAt ? existing.fileName : null };
     });
-    const values = attachmentValues(leaveRequestId, fileName, upload, userId);
-    if (existing) {
-      await db
-        .update(leaveAttachments)
-        .set({ ...values, uploadedAt: new Date(), deletedAt: null })
-        .where(eq(leaveAttachments.id, existing.id));
-      if (!existing.deletedAt) await removeFile(existing.fileName);
-    } else {
-      await db.insert(leaveAttachments).values(values);
+    if (!result.saved) {
+      await removeFile(fileName);
+      return result;
     }
-    return { replaced: !!existing };
+    if (result.oldFile) await removeFile(result.oldFile);
+    return { saved: true as const, replaced: result.replaced };
   } catch (err) {
     await removeFile(fileName);
     throw err;

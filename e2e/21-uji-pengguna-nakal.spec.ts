@@ -1,7 +1,11 @@
-// PU-19: temuan uji "pengguna nakal" 10 Desember 2026, nomor 4-11 (docs/2-pekerjaan.md rincian 2.3). Nomor 1-3
-// diuji di 11-attendance dan attachment-file.test.ts. Banyak kiriman di sini sengaja dibuat lewat request langsung, bukan lewat form,
+// PU-19: temuan uji "pengguna nakal" 10 Desember 2026, nomor 4-11 (docs/arsip/perbaikan-hasil-uji.md bagian 5).
+// Nomor 1-3 diuji di 11-attendance dan attachment-file.test.ts. Ditambah bug lama MG-14 dan celah yang sama di lampiran (izin diubah siswa tepat saat disetujui).
+// Banyak kiriman di sini sengaja dibuat lewat request langsung, bukan lewat form,
 // karena itulah cara siswa nakal mengirim isian yang tidak bisa diketik di form (tanggal mustahil, karakter null).
 import { expect, test, type APIRequestContext, type Browser, type Page } from "@playwright/test";
+import { mkdirSync, readdirSync } from "node:fs";
+import { Client } from "pg";
+import { E2E_DATABASE_URL, E2E_UPLOAD_DIR } from "./env";
 import {
   absenUrl,
   db,
@@ -187,6 +191,80 @@ test.describe("Izin dan isian ngawur (no. 4, 8, 9)", () => {
     });
     expect(r.status()).toBe(400);
     expect(await leavesOf(student.studentId)).toHaveLength(before);
+  });
+});
+
+test.describe("Siswa mengubah izin tepat saat wali kelas menyetujuinya", () => {
+  const PNG_1PX = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+
+  /** Siswa uji yang sudah login di halaman Izin, dengan satu pengajuan yang masih menunggu. */
+  async function pendingLeave(page: Page, name: string) {
+    const { nis, studentId } = await makeStudent(name);
+    await login(page, nis, undefined, "/siswa");
+    await page.goto("/siswa/izin");
+    await insertLeave(studentId, { type: "SAKIT", from: dayFromToday(20), reason: "Demam sejak semalam", status: "PENDING" });
+    const [leave] = await db<{ id: number }>("SELECT id FROM leave_requests WHERE student_id = $1", [studentId]);
+    return leave.id;
+  }
+
+  /**
+   * Meniru wali kelas yang menekan Setujui tepat bersamaan dengan kiriman siswa. Persetujuannya dimulai tetapi belum
+   * selesai (belum COMMIT), sehingga baris izin terkunci. Siswa masih membaca status "menunggu", lalu kirimannya
+   * tertahan menunggu kunci itu, tepat di celah antara pemeriksaan dan penyimpanan. Begitu tertahan, persetujuannya
+   * diselesaikan. `waitingQuery` adalah awal perintah SQL kiriman siswa yang ditunggu tertahan.
+   */
+  async function approveWhile<T>(leaveId: number, waitingQuery: string, send: () => Promise<T>) {
+    const reviewer = new Client({ connectionString: E2E_DATABASE_URL });
+    await reviewer.connect();
+    try {
+      await reviewer.query("BEGIN");
+      await reviewer.query("UPDATE leave_requests SET status = 'APPROVED', reviewed_at = now() WHERE id = $1", [leaveId]);
+      const sent = send();
+      await expect
+        .poll(async () => {
+          const [row] = await db<{ n: number }>(
+            "SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE $1",
+            [waitingQuery],
+          );
+          return row.n;
+        })
+        .toBe(1);
+      await reviewer.query("COMMIT");
+      return await sent;
+    } finally {
+      await reviewer.end();
+    }
+  }
+
+  test("MG14 membatalkan izin: izin yang disetujui tidak ikut terhapus", async ({ page }) => {
+    const leaveId = await pendingLeave(page, "Siswa Batal Bersamaan");
+    const response = await approveWhile(leaveId, 'delete from "leave_requests"%', () =>
+      postForm(page.request, page, "/siswa/izin?/cancel", { leaveId: String(leaveId) }),
+    );
+    expect(response.status()).toBe(400);
+    const rows = await db<{ status: string }>("SELECT status FROM leave_requests WHERE id = $1", [leaveId]);
+    expect(rows).toEqual([{ status: "APPROVED" }]);
+  });
+
+  test("Menyusulkan lampiran: lampiran tidak tersimpan untuk izin yang baru disetujui, filenya tidak tertinggal", async ({
+    page,
+  }) => {
+    const leaveId = await pendingLeave(page, "Siswa Lampiran Bersamaan");
+    mkdirSync(E2E_UPLOAD_DIR, { recursive: true });
+    const filesBefore = readdirSync(E2E_UPLOAD_DIR).length;
+    const response = await approveWhile(leaveId, 'select "id" from "leave_requests"%for update%', () =>
+      page.request.post("/siswa/izin?/attach", {
+        multipart: { leaveId: String(leaveId), attachment: { name: "surat.png", mimeType: "image/png", buffer: PNG_1PX } },
+        headers: { origin: new URL(page.url()).origin },
+        maxRedirects: 0,
+      }),
+    );
+    expect(response.status()).toBe(400);
+    expect(await db("SELECT id FROM leave_attachments WHERE leave_request_id = $1", [leaveId])).toEqual([]);
+    expect(readdirSync(E2E_UPLOAD_DIR)).toHaveLength(filesBefore);
   });
 });
 
