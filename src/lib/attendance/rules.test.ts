@@ -61,7 +61,7 @@ describe("sessionWindow (FR-03)", () => {
 });
 
 describe("token QR", () => {
-  const token = "abcDEF123_-abcDEF123_-abcDEF123_-abcDEF123";
+  const token = "12-59000000-abcDEF123_-abcDEF123_-";
 
   test("URL QR berisi token", () => {
     assert.equal(buildAttendanceUrl("https://absen.sekolah.id/", token), `https://absen.sekolah.id/siswa/absen?t=${token}`);
@@ -74,6 +74,10 @@ describe("token QR", () => {
     assert.equal(extractToken("https://contoh.com/?x=1"), null);
     assert.equal(extractToken("halo"), null);
     assert.equal(extractToken("abc<script>"), null);
+  });
+  test("QR versi lama (token sesi tetap) ditolak sebelum mengambil lokasi", () => {
+    assert.equal(extractToken("abcDEF123_-abcDEF123_-abcDEF123_-abcDEF123"), null);
+    assert.equal(extractToken(buildAttendanceUrl("http://localhost:3000", "A".repeat(43))), null);
   });
 });
 

@@ -26,6 +26,7 @@
   type Mode = "auto" | "checkout";
   type Flow =
     | { step: "scan"; note?: string }
+    | { step: "link_rejected"; message: string }
     | { step: "locating"; token: string }
     | { step: "submitting"; token: string }
     | { step: "result"; token: string; position: Position; result: AttendanceResult }
@@ -35,10 +36,20 @@
   /** Posisi yang lebih tua dari ini diambil ulang sebelum dikirim. */
   const POSITION_MAX_AGE_MS = 2 * 60 * 1000;
 
-  let { initialToken, maxAccuracyM }: { initialToken: string | null; maxAccuracyM: number } = $props();
+  let {
+    initialToken,
+    initialNote,
+    maxAccuracyM,
+  }: {
+    initialToken: string | null;
+    /** Alasan link QR ditolak saat halaman dimuat (QR sudah berganti atau palsu), sebelum meminta lokasi. */
+    initialNote: string | null;
+    maxAccuracyM: number;
+  } = $props();
 
   let flow = $state<Flow>(
     untrack(() => {
+      if (initialNote) return { step: "link_rejected", message: initialNote };
       const token = initialToken ? extractToken(initialToken) : null;
       return token ? { step: "locating", token } : { step: "scan" };
     }),
@@ -177,6 +188,14 @@
       </p>
       <div class="flex flex-wrap justify-center gap-2">
         <Button onclick={() => send(token, mode, position)}>Coba lagi</Button>
+      </div>
+    </StatusCard>
+  {:else if flow.step === "link_rejected"}
+    <StatusCard icon={TriangleAlert} title="Absensi ditolak" tone="error">
+      <p>{flow.message}</p>
+      <div class="flex flex-wrap justify-center gap-2">
+        <Button onclick={scanAgain}>Scan ulang</Button>
+        {@render home()}
       </div>
     </StatusCard>
   {:else if flow.step === "result"}

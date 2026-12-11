@@ -12,5 +12,5 @@
       Pastikan Anda berada di area sekolah dan GPS aktif. Akurasi lokasi minimal {data.maxGpsAccuracyM} m.
     </p>
   </div>
-  <AttendanceFlow initialToken={data.token} maxAccuracyM={data.maxGpsAccuracyM} />
+  <AttendanceFlow initialToken={data.token} initialNote={data.tokenProblem} maxAccuracyM={data.maxGpsAccuracyM} />
 </div>

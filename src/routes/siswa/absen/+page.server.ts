@@ -2,12 +2,15 @@
 // Token dari link QR (`?t=`) dibaca di sini; pemindaian kamera dan GPS berjalan di browser (attendance-flow.svelte).
 import { config } from "#lib/server/config.js";
 import { requireRole } from "#lib/server/auth.js";
-import { submitAttendance } from "./attendance.server.js";
+import { checkQrLink, submitAttendance } from "./attendance.server.js";
 import type { Actions, PageServerLoad } from "./$types";
 
-export const load: PageServerLoad = ({ locals, url }) => {
-  requireRole(locals, "STUDENT");
-  return { token: url.searchParams.get("t"), maxGpsAccuracyM: config.maxGpsAccuracyM };
+export const load: PageServerLoad = async ({ locals, url }) => {
+  const user = requireRole(locals, "STUDENT");
+  const token = url.searchParams.get("t");
+  // QR yang sudah berganti atau palsu langsung diberi tahu, tanpa meminta izin lokasi dulu.
+  const tokenProblem = token ? await checkQrLink(user, token) : null;
+  return { token: tokenProblem ? null : token, tokenProblem, maxGpsAccuracyM: config.maxGpsAccuracyM };
 };
 
 export const actions: Actions = {

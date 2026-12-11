@@ -77,6 +77,30 @@ function fail(code: ErrorCode, message: string, retry: "location" | "scan" | "no
 }
 
 /** Pemanggil wajib sudah memanggil requireRole(locals, "STUDENT"). */
+const INVALID_QR_MESSAGE = "QR Code tidak dikenali. Pastikan Anda memindai QR dari layar guru.";
+const QR_EXPIRED_MESSAGE = "QR Code sudah berganti. Pindai lagi QR yang sedang tampil di layar guru, jangan dari foto.";
+
+/**
+ * Link QR yang dibuka lewat aplikasi kamera HP (`/siswa/absen?t=...`) diperiksa saat halaman dimuat, supaya
+ * siswa tidak diminta izin lokasi dulu untuk QR yang pasti ditolak. Mengembalikan pesan penolakan, atau `null`
+ * jika QR masih berlaku. Pemeriksaan lengkap (kelas, jam, lokasi) tetap di submitAttendance.
+ */
+export async function checkQrLink(user: CurrentUser, token: string): Promise<string | null> {
+  const code = parseQrCode(token);
+  const session = code
+    ? await db.query.attendanceSessions.findFirst({ where: { id: code.sessionId }, columns: { id: true, qrToken: true } })
+    : undefined;
+  const qr = code && session ? checkQrCode(code, session) : "invalid";
+  if (qr === "ok") return null;
+  await logAudit({
+    userId: user.id,
+    action: "ATTENDANCE_REJECTED",
+    entity: "attendance_sessions",
+    detail: qr === "expired" ? { code: "QR_EXPIRED", sessionId: session?.id } : { code: "INVALID_QR" },
+  });
+  return qr === "expired" ? QR_EXPIRED_MESSAGE : INVALID_QR_MESSAGE;
+}
+
 export async function submitAttendance(user: CurrentUser, formData: FormData): Promise<AttendanceResult> {
   const now = new Date(); // waktu server, bukan waktu perangkat siswa (NFR-03)
 
@@ -121,16 +145,14 @@ export async function submitAttendance(user: CurrentUser, formData: FormData): P
       : input.mode === "checkout"
         ? checkCheckoutConfirm(code, session, student.id, now)
         : checkQrCode(code, session, now);
-  if (qr === "invalid" || !session) {
-    return reject("INVALID_QR", "QR Code tidak dikenali. Pastikan Anda memindai QR dari layar guru.", "scan");
-  }
+  if (qr === "invalid" || !session) return reject("INVALID_QR", INVALID_QR_MESSAGE, "scan");
   const sessionInfo = { sessionId: session.id };
   if (qr === "expired") {
     return reject(
       "QR_EXPIRED",
       input.mode === "checkout"
         ? "Waktu konfirmasi absen selesai sudah habis. Pindai lagi QR yang sedang tampil di layar guru."
-        : "QR Code sudah berganti. Pindai lagi QR yang sedang tampil di layar guru, jangan dari foto.",
+        : QR_EXPIRED_MESSAGE,
       "scan",
       sessionInfo,
     );

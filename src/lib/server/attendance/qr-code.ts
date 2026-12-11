@@ -5,6 +5,7 @@
 // tidak pernah dikirim ke browser), jadi hanya server yang bisa membuatnya. Tanpa database dan tanpa SvelteKit,
 // supaya bisa diuji unit test dan dipakai tes E2E.
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { QR_CODE_PATTERN } from "../../attendance/rules"; // relatif, karena dipakai juga oleh tes E2E
 
 /** QR berganti setiap 30 detik. */
 export const QR_PERIOD_MS = 30_000;
@@ -15,8 +16,6 @@ export const CHECKOUT_CONFIRM_MS = 2 * 60_000;
 
 type QrSession = { id: number; qrToken: string };
 type ParsedCode = { sessionId: number; period: number; signature: string };
-
-const CODE = /^(\d{1,10})-(\d{1,12})-([A-Za-z0-9_-]{22})$/;
 
 const periodOf = (now: Date) => Math.floor(now.getTime() / QR_PERIOD_MS);
 
@@ -34,7 +33,7 @@ const checkoutPurpose = (studentId: number, period: number) => `checkout:${stude
 
 /** Membaca isi QR (atau tiket absen selesai). `null` jika bentuknya bukan isi QR absensi. */
 export function parseQrCode(code: string): ParsedCode | null {
-  const m = CODE.exec(code);
+  const m = QR_CODE_PATTERN.exec(code);
   return m ? { sessionId: Number(m[1]), period: Number(m[2]), signature: m[3] } : null;
 }
 

@@ -7,6 +7,7 @@ import { locationFlags } from "#lib/attendance/geo.js";
 import { isCheckoutMissing, rosterStatus, type RosterStatus } from "#lib/attendance/report-rules.js";
 import { isSessionOpen } from "#lib/attendance/rules.js";
 import { participantWhere, sessionClasses, type SessionSource } from "#lib/attendance/source.js";
+import type { LeaveType } from "#lib/enums.js";
 import { db } from "../db.js";
 
 export type { RosterStatus } from "#lib/attendance/report-rules.js";
@@ -27,6 +28,11 @@ export type RosterRow = {
   manualReason: string | null;
   /** Alasan lokasi absennya perlu dicek guru (I4-21), kosong jika wajar. */
   locationFlags: string[];
+  /**
+   * Jenis izin/sakit/dispensasi yang sudah disetujui untuk tanggal sesi, padahal siswa absen di sesi ini.
+   * Siswa tetap dihitung hadir; guru hanya diberi tahu supaya bisa memastikan siswanya ada di kelas.
+   */
+  approvedLeave: LeaveType | null;
 };
 
 export async function getSessionRoster(
@@ -78,6 +84,7 @@ export async function getSessionRoster(
       manual: attendance?.method === "MANUAL",
       manualReason: attendance?.method === "MANUAL" ? attendance.manualReason : null,
       locationFlags: flags.get(s.id) ?? [],
+      approvedLeave: attendance && leave?.status === "APPROVED" ? leave.type : null,
     };
   });
 

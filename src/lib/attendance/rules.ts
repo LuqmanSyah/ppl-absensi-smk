@@ -37,16 +37,25 @@ export function buildAttendanceUrl(origin: string, token: string) {
   return `${origin.replace(/\/$/, "")}/siswa/absen?t=${encodeURIComponent(token)}`;
 }
 
-/** Mengambil token dari hasil scan: bisa berupa URL lengkap atau token saja. */
+/**
+ * Bentuk isi QR yang berganti (I4-21): `<id sesi>-<nomor periode>-<tanda 22 huruf>`. Tandanya hanya bisa diperiksa
+ * server (#lib/server/attendance/qr-code.ts), tetapi bentuknya sudah bisa diperiksa di browser.
+ */
+export const QR_CODE_PATTERN = /^(\d{1,10})-(\d{1,12})-([A-Za-z0-9_-]{22})$/;
+
+/**
+ * Mengambil isi QR dari hasil scan: bisa berupa URL lengkap atau isinya saja. QR lain (bukan QR absensi, atau QR
+ * absensi versi lama) langsung ditolak, sebelum siswa diminta izin lokasi.
+ */
 export function extractToken(scanned: string): string | null {
   const text = scanned.trim();
+  let token = text;
   try {
-    const url = new URL(text);
-    const t = url.searchParams.get("t");
-    return t && /^[A-Za-z0-9_-]{20,100}$/.test(t) ? t : null;
+    token = new URL(text).searchParams.get("t") ?? "";
   } catch {
-    return /^[A-Za-z0-9_-]{20,100}$/.test(text) ? text : null;
+    // Bukan URL: isinya saja.
   }
+  return QR_CODE_PATTERN.test(token) ? token : null;
 }
 
 export type LessonTimes = {

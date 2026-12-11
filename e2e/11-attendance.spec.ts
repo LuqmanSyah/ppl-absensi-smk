@@ -212,8 +212,9 @@ test("S-08 QR untuk kelas lain ditolak", async ({ browser }) => {
   await expect(status(page)).toContainText("QR Code ini untuk kelas XII E2E");
 });
 
-test("S-09 QR palsu ditolak", async ({ browser }) => {
-  const page = await studentPage(browser, E2E_STUDENTS[6]);
+test("S-09 QR palsu ditolak sebelum meminta izin lokasi", async ({ browser }) => {
+  // Tanpa izin lokasi: jika halaman meminta lokasi dulu, yang tampil adalah petunjuk izin lokasi (S-10).
+  const page = await studentPage(browser, E2E_STUDENTS[6], { ...SCHOOL, accuracy: 10 }, false);
   await page.goto(`/siswa/absen?t=${"A".repeat(43)}`);
   await expect(status(page)).toContainText("QR Code tidak dikenali");
   await expect(page.getByRole("button", { name: "Scan ulang" })).toBeVisible();
