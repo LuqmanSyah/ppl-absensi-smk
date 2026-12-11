@@ -113,18 +113,22 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
     };
   });
 
+  // D-20: jumlah kehadiran hanya dari sesi pelajaran, sama dengan laporan. Sesi kegiatan (class meeting, upacara)
+  // tetap ada di `sessions` dan dihitung sebagai sesi yang sedang berjalan, tetapi tidak ikut dijumlahkan.
+  const lessons = overview.filter((s) => !s.isEvent);
   const sum = (
     key: keyof Pick<
       SessionOverview,
       "hadir" | "terlambat" | "izin" | "dispensasi" | "menungguIzin" | "sudahSelesai" | "tidakSelesai"
     >,
-  ) => overview.reduce((n, s) => n + s[key], 0);
+  ) => lessons.reduce((n, s) => n + s[key], 0);
 
   return {
     sessions: overview,
     totals: {
       activeSessions: overview.filter((s) => s.open).length,
-      sessions: overview.length,
+      sessions: lessons.length,
+      eventSessions: overview.length - lessons.length,
       hadir: sum("hadir"),
       terlambat: sum("terlambat"),
       izin: sum("izin"),
