@@ -1,6 +1,8 @@
 // Tahun ajaran, semester, kelas, dan mapel (iterasi 4, docs/arsip/iterasi-4-langkah-1.md bagian 3).
 // Fungsi di sini murni (tanpa database) agar mudah diuji dan bisa dipakai seed.
 // Query database ada di #lib/server/queries/academic.ts.
+// Import relatif: file ini juga dipakai tes E2E (Playwright tidak mengenal alias #lib).
+import { removeInvisible } from "./validation/common";
 
 export const GRADES = [10, 11, 12, 13] as const;
 
@@ -149,9 +151,9 @@ export function enrolledBetween(from: string, to: string) {
   return { joinedAt: { lte: dbDate(to) }, OR: [{ leftAt: { isNull: true as const } }, { leftAt: { gte: dbDate(from) } }] };
 }
 
-/** Spasi tunggal tanpa spasi di tepi: "  Basis   Data " -> "Basis Data". */
+/** Spasi tunggal tanpa spasi di tepi: "  Basis   Data " -> "Basis Data". Karakter tak terlihat ikut dibuang. */
 export function normalizeName(name: string) {
-  return name.trim().replace(/\s+/g, " ");
+  return removeInvisible(name).trim().replace(/\s+/g, " ");
 }
 
 /** Kunci unik mapel: "Basis  data" dan "Basis Data" sama-sama "basis data". */

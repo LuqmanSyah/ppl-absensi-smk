@@ -1,16 +1,15 @@
 import { z } from "zod";
-
-const date = (label: string) =>
-  z.string({ error: `${label} wajib diisi.` }).regex(/^\d{4}-\d{2}-\d{2}$/, `${label} wajib diisi.`);
+import { dateField, removeInvisible } from "./common.js";
 
 /** Pengajuan izin/sakit (FR-11). Rentang tanggal relatif terhadap "hari ini" dicek di server action. */
 export const leaveSchema = z
   .object({
     type: z.enum(["IZIN", "SAKIT"], { error: "Pilih jenis pengajuan." }),
-    dateFrom: date("Tanggal mulai"),
-    dateTo: date("Tanggal selesai"),
+    dateFrom: dateField("Tanggal mulai"),
+    dateTo: dateField("Tanggal selesai"),
     reason: z
       .string({ error: "Alasan wajib diisi." })
+      .overwrite(removeInvisible)
       .trim()
       .min(10, "Tuliskan alasan minimal 10 karakter.")
       .max(500, "Alasan maksimal 500 karakter."),
@@ -26,10 +25,11 @@ export const LEAVE_MAX_BACKDATE_DAYS = 7;
  */
 export const dispensationSchema = z
   .object({
-    dateFrom: date("Tanggal mulai"),
-    dateTo: date("Tanggal selesai"),
+    dateFrom: dateField("Tanggal mulai"),
+    dateTo: dateField("Tanggal selesai"),
     reason: z
       .string({ error: "Keterangan kegiatan wajib diisi." })
+      .overwrite(removeInvisible)
       .trim()
       .min(5, "Tuliskan kegiatan minimal 5 karakter, misalnya: Lomba LKS tingkat kota.")
       .max(500, "Keterangan maksimal 500 karakter."),

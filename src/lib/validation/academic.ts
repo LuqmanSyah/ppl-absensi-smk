@@ -1,16 +1,11 @@
 // Validasi tahun ajaran, jurusan, kelas, dan mapel (iterasi 4: I4-02 sampai I4-04).
 // Dipakai di Server Action, jadi tetap berlaku walaupun validasi di browser dilewati.
 import { z } from "zod";
+import { dateField, removeInvisible } from "./common.js";
 import { GRADES, MAX_BULK_CLASSES, academicYearName, formatDay, normalizeName } from "#lib/academic.js";
 
 const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const checkbox = z.preprocess((v) => v === "on" || v === "true", z.boolean());
-
-const date = (label: string) =>
-  z
-    .string({ error: `${label} wajib diisi.` })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, `${label} wajib diisi.`)
-    .refine((v) => !Number.isNaN(Date.parse(v)), `${label} tidak valid.`);
 
 const requiredId = (label: string) =>
   z.preprocess(
@@ -26,12 +21,12 @@ const optionalId = z.preprocess(emptyToUndefined, z.coerce.number().int().positi
 // ---------- Tahun ajaran dan semester (I4-02) ----------
 
 export const yearDatesSchema = z.object({
-  startDate: date("Tanggal mulai tahun ajaran"),
-  endDate: date("Tanggal selesai tahun ajaran"),
-  sem1Start: date("Tanggal mulai semester Ganjil"),
-  sem1End: date("Tanggal selesai semester Ganjil"),
-  sem2Start: date("Tanggal mulai semester Genap"),
-  sem2End: date("Tanggal selesai semester Genap"),
+  startDate: dateField("Tanggal mulai tahun ajaran"),
+  endDate: dateField("Tanggal selesai tahun ajaran"),
+  sem1Start: dateField("Tanggal mulai semester Ganjil"),
+  sem1End: dateField("Tanggal selesai semester Ganjil"),
+  sem2Start: dateField("Tanggal mulai semester Genap"),
+  sem2End: dateField("Tanggal selesai semester Genap"),
 });
 
 export type YearDates = z.infer<typeof yearDatesSchema>;
@@ -76,11 +71,13 @@ export const academicYearCreateSchema = yearDatesSchema
 export const majorSchema = z.object({
   code: z
     .string({ error: "Kode jurusan wajib diisi." })
+    .overwrite(removeInvisible)
     .trim()
     .toUpperCase()
     .regex(/^[A-Z0-9]{2,10}$/, "Kode jurusan 2-10 huruf atau angka tanpa spasi, contoh RPL."),
   name: z
     .string({ error: "Nama jurusan wajib diisi." })
+    .overwrite(removeInvisible)
     .trim()
     .transform(normalizeName)
     .pipe(z.string().min(3, "Nama jurusan minimal 3 karakter.").max(100, "Nama jurusan maksimal 100 karakter.")),
@@ -139,6 +136,7 @@ export const subjectSchema = z.object({
     emptyToUndefined,
     z
       .string()
+      .overwrite(removeInvisible)
       .trim()
       .toUpperCase()
       .regex(/^[A-Z0-9.-]{1,20}$/, "Kode mapel 1-20 huruf, angka, titik, atau tanda hubung tanpa spasi.")

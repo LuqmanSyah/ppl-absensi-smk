@@ -11,6 +11,9 @@
 //
 // Hitungan per hari (D-04 pilihan c, PU-11) untuk rekap rapor ada di leaveDays().
 
+// Import relatif: file ini juga dipakai tes E2E (Playwright tidak mengenal alias #lib).
+import { isDateString } from "../validation/common";
+
 export type ReportStatus = "HADIR" | "TERLAMBAT" | "IZIN" | "SAKIT" | "DISPENSASI" | "MENUNGGU" | "ALPA" | "BELUM";
 
 /** Status satu siswa di satu sesi seperti di daftar hadir. "BELUM" setelah sesi berakhir berarti tidak hadir. */
@@ -270,10 +273,8 @@ export function needsAttention(c: Pick<ReportCounts, "ALPA" | "TERLAMBAT">, t: A
 
 /** Membaca filter tanggal dari URL; default awal bulan ini sampai hari ini. Maksimal 1 tahun. */
 export function parsePeriod(dari: unknown, sampai: unknown, today: string) {
-  const valid = (v: unknown): v is string =>
-    typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-  let from = valid(dari) ? dari : `${today.slice(0, 7)}-01`;
-  let to = valid(sampai) ? sampai : today;
+  let from = isDateString(dari) ? dari : `${today.slice(0, 7)}-01`;
+  let to = isDateString(sampai) ? sampai : today;
   if (from > to) [from, to] = [to, from];
   if (from < addDays(to, -366)) from = addDays(to, -366);
   return { from, to };
