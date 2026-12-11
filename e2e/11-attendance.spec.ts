@@ -262,6 +262,9 @@ test("G-03 daftar hadir guru menampilkan semua status", async ({ page }) => {
 });
 
 test("G-06 QR di layar guru berganti sendiri, dan lokasi yang tidak wajar ditandai (I4-21)", async ({ page }) => {
+  // Menunggu QR berganti bisa makan hampir 30 detik, jadi batas waktu bawaan (30 detik) tidak cukup jika halaman
+  // terbuka tepat setelah QR berganti.
+  test.setTimeout(60_000);
   await login(page, "guru1", undefined, "/guru");
   await page.goto(`/guru/sesi/${sessionId}`);
   await expect(page.getByTestId("qr-countdown")).toContainText(/QR berganti setiap 30 detik · \d+ detik lagi/);
