@@ -27,6 +27,7 @@
   import { Button } from "#lib/components/ui/button/index.js";
   import type { FormState } from "#lib/forms.js";
   import { setFormContext } from "./context.js";
+  import { formSubmissions } from "./submissions.svelte.js";
 
   let {
     action,
@@ -67,6 +68,8 @@
 
   /** Hasil action terakhir dari form ini. Setiap form punya hasil sendiri, seperti useActionState. */
   let result = $state<FormState>();
+  /** Nomor kiriman yang menghasilkan `result`. Jika form lain dikirim sesudahnya, `result` sudah usang. */
+  let resultFrom = $state(0);
   let pending = $state(false);
   /** Kalimat konfirmasi yang sedang ditampilkan. */
   let confirming = $state<string | null>(null);
@@ -76,7 +79,7 @@
   // Jika tombol ditekan sebelum JavaScript siap, form terkirim biasa dan halaman dirender ulang dengan
   // hasilnya di `page.form`. Hasil itu dipakai jika alamat halaman menunjuk ke action form ini.
   const nativeResult = $derived(page.form && isOwnAction(page.url, action) ? (page.form as FormState) : undefined);
-  const formState = $derived(result ?? nativeResult ?? {});
+  const formState = $derived((resultFrom === formSubmissions.latest ? result : undefined) ?? nativeResult ?? {});
 
   setFormContext({
     get state() {
@@ -110,9 +113,11 @@
     }
     confirming = null;
     pending = true;
+    const submission = formSubmissions.next();
     return async ({ result: actionResult, update }) => {
       if (actionResult.type === "success" || actionResult.type === "failure") {
         result = (actionResult.data ?? {}) as FormState;
+        resultFrom = submission;
       }
       // Saat gagal isian tidak dikosongkan. Saat berhasil, data halaman dimuat ulang dulu, baru form dikosongkan
       // (kembali ke nilai awal yang baru). Bawaan SvelteKit membalik urutannya, sehingga form yang tetap tampil

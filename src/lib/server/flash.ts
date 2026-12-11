@@ -3,8 +3,10 @@
 //
 // Alurnya: action memanggil setFlash() lalu redirect(). Setelah action, SvelteKit memuat ulang semua `load`,
 // termasuk src/routes/+layout.server.ts yang membaca pesannya dengan readFlash() lalu menghapus cookie-nya.
-// Pakai hanya untuk action yang diakhiri redirect(); action yang tetap di halaman yang sama menampilkan
-// pesannya lewat hasil action (FormState).
+// Pakai untuk action yang diakhiri redirect(). Action yang tetap di halaman yang sama menampilkan pesannya lewat
+// hasil action (FormState), kecuali jika tempat pesannya ikut hilang setelah data dimuat ulang (misalnya tombol
+// Setujui di baris izin yang langsung pindah tab): action itu boleh memanggil setFlash() tanpa redirect, karena
+// `update()` dari use:enhance memuat ulang layout yang membaca pesannya.
 import type { Cookies } from "@sveltejs/kit";
 import { dev } from "$app/env";
 import { getRequestEvent } from "$app/server";

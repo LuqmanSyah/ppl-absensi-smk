@@ -4,6 +4,7 @@
   import { enhance } from "$app/forms";
   import { Button } from "#lib/components/ui/button/index.js";
   import type { FormState } from "#lib/forms.js";
+  import { formSubmissions } from "./submissions.svelte.js";
 
   let {
     action,
@@ -23,14 +24,21 @@
   } = $props();
 
   let outcome = $state<FormState>({});
+  /** Nomor kiriman yang menghasilkan `outcome`. Pesannya disembunyikan jika form lain dikirim sesudahnya. */
+  let outcomeFrom = $state(0);
+  const shownOutcome = $derived(outcomeFrom === formSubmissions.latest ? outcome : {});
   let pending = $state(false);
   let confirming = $state(false);
 
   const submit: SubmitFunction = ({ cancel }) => {
     if (pending) return cancel();
     pending = true;
+    const submission = formSubmissions.next();
     return async ({ result, update }) => {
-      if (result.type === "success" || result.type === "failure") outcome = (result.data ?? {}) as FormState;
+      if (result.type === "success" || result.type === "failure") {
+        outcome = (result.data ?? {}) as FormState;
+        outcomeFrom = submission;
+      }
       // `navigate: false`: tetap di alamat ini beserta query-nya, misalnya `?kelas=` (penjelasan di action-form.svelte).
       await update({ navigate: false });
       pending = false;
@@ -58,9 +66,9 @@
       <Button type="button" {variant} onclick={() => (confirming = true)}>{label}</Button>
     </div>
   {/if}
-  {#if outcome.message}
-    <p class={outcome.success ? "text-sm text-muted-foreground" : "text-sm text-destructive"} aria-live="polite">
-      {outcome.message}
+  {#if shownOutcome.message}
+    <p class={shownOutcome.success ? "text-sm text-muted-foreground" : "text-sm text-destructive"} aria-live="polite">
+      {shownOutcome.message}
     </p>
   {/if}
 </form>

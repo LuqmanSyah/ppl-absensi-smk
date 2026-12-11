@@ -7,11 +7,13 @@
 // requireRole, lalu meneruskan penggunanya ke sini.
 import { fail } from "@sveltejs/kit";
 import { and, eq } from "drizzle-orm";
+import { LEAVE_TYPE_LABEL, formatLeaveRange } from "#lib/attendance/labels.js";
 import type { FormState } from "#lib/forms.js";
 import { parseId } from "#lib/params.js";
 import { logAudit } from "./audit.js";
 import type { CurrentUser } from "./auth.js";
 import { db } from "./db.js";
+import { setFlash } from "./flash.js";
 import { isHomeroomOf } from "./homeroom.js";
 import { getStudentClassOn } from "./queries/academic.js";
 import { leaveRequests } from "./schema.js";
@@ -25,7 +27,8 @@ export async function reviewLeave(user: CurrentUser, formData: FormData) {
 
   const leave = await db.query.leaveRequests.findFirst({
     where: { id: leaveId },
-    columns: { id: true, type: true, studentId: true },
+    columns: { id: true, type: true, studentId: true, dateFrom: true, dateTo: true },
+    with: { student: { columns: { name: true } } },
   });
   // Dispensasi dibuat langsung disetujui oleh guru/Admin TU, tidak lewat antrean konfirmasi.
   if (!leave || leave.type === "DISPENSASI") return fail(400, { message: "Pengajuan tidak ditemukan." } satisfies FormState);
@@ -64,5 +67,11 @@ export async function reviewLeave(user: CurrentUser, formData: FormData) {
     entityId: leaveId,
     detail: { reviewerRole, className: studentClass?.name ?? null },
   });
-  return { success: true, message: decision === "APPROVED" ? "Pengajuan disetujui." : "Pengajuan ditolak." } satisfies FormState;
+  // Barisnya langsung hilang dari tab "Menunggu" beserta tombolnya, jadi pesan di bawah tombol tidak sempat terbaca.
+  // Pesannya juga ditampilkan di atas halaman, lengkap dengan nama siswa, supaya guru yakin tombolnya berhasil.
+  const message = `${LEAVE_TYPE_LABEL[leave.type]} ${leave.student.name} (${formatLeaveRange(leave.dateFrom, leave.dateTo)}) ${
+    decision === "APPROVED" ? "disetujui" : "ditolak"
+  }.`;
+  setFlash(message);
+  return { success: true, message } satisfies FormState;
 }

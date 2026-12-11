@@ -1,4 +1,4 @@
-// I4-16: lampiran surat izin dan surat dokter (docs/2-pekerjaan.md bagian I4-16, keputusan D-05).
+// I4-16: lampiran surat izin dan surat dokter (docs/arsip/iterasi-4-langkah-2-6.md bagian I4-16, keputusan D-05).
 import { existsSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -216,10 +216,21 @@ test("L-06 lampiran disusulkan dan diganti selama belum dikonfirmasi; file lama 
   await page.goto("/siswa/izin");
   const item = page.getByTestId("leave-item").filter({ hasText: reason });
 
+  // Pengajuan yang bertumpang tindih ditolak dulu, supaya ada pesan merah di form pengajuan.
+  const [{ date }] = await db<{ date: string }>(
+    "SELECT to_char(date_from, 'YYYY-MM-DD') AS date FROM leave_requests WHERE reason = $1",
+    [reason],
+  );
+  await fillLeave(page, "Izin", date, date, `${MARK} bertumpang tindih`);
+  await page.getByRole("button", { name: "Kirim pengajuan" }).click();
+  await expect(page.getByText(/Sudah ada pengajuan lain/)).toBeVisible();
+
   await item.getByRole("button", { name: "Tambah lampiran" }).click();
   await item.getByLabel("Lampiran surat").setInputFiles({ name: "surat.png", mimeType: "image/png", buffer: PNG_1PX });
   await item.getByRole("button", { name: "Kirim lampiran" }).click();
   await expect(page.getByText("Lampiran ditambahkan.")).toBeVisible();
+  // Pesan merah dari form pengajuan sudah usang setelah lampiran terkirim (catatan uji 7 Desember 2026).
+  await expect(page.getByText(/Sudah ada pengajuan lain/)).toHaveCount(0);
   const first = await attachmentOf(reason);
   expect(first.mime_type).toBe("image/png");
   await expect(item.getByTestId("attachment-link")).toBeVisible();
