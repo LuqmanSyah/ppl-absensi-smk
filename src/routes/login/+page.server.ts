@@ -6,14 +6,21 @@ import { z } from "zod";
 import { config } from "#lib/server/config.js";
 import { loginLockState } from "#lib/login-throttle.js";
 import { ACCOUNT_PATH, ROLE_HOME } from "#lib/roles.js";
-import { logAudit } from "#lib/server/audit.js";
+import { removeInvisible } from "#lib/validation/common.js";
+import { auditValues } from "#lib/server/audit.js";
 import { createSession } from "#lib/server/auth.js";
-import { db } from "#lib/server/db.js";
+import { db, type Tx } from "#lib/server/db.js";
+import { knownDeviceId, rememberDevice } from "#lib/server/known-device.js";
 import { auditLogs } from "#lib/server/schema.js";
 import type { Actions } from "./$types";
 
 const loginSchema = z.object({
-  username: z.string().trim().min(1, "Username wajib diisi.").max(50, "Username maksimal 50 karakter."),
+  username: z
+    .string()
+    .overwrite(removeInvisible)
+    .trim()
+    .min(1, "Username wajib diisi.")
+    .max(50, "Username maksimal 50 karakter."),
   password: z.string().min(1, "Password wajib diisi.").max(200, "Password terlalu panjang."),
 });
 
@@ -29,11 +36,14 @@ const INVALID_LOGIN = "Username atau password salah.";
 // dan penyerang tidak bisa menebak username mana yang terdaftar.
 let dummyHash: Promise<string> | undefined;
 
-/** Waktu login gagal untuk username ini dalam jendela pembatasan, setelah login berhasil terakhir. */
-async function recentFailures(username: string, userId: number | undefined) {
+/**
+ * Waktu login gagal untuk username ini dalam jendela pembatasan, setelah login berhasil terakhir.
+ * Password salah dari perangkat dikenal (`did`) dihitung terpisah dari perangkat lain (known-device.ts).
+ */
+async function recentFailures(tx: Tx, username: string, userId: number | undefined, did: string | null) {
   const windowStart = new Date(Date.now() - config.loginLockMinutes * 60_000);
   const lastLogin = userId
-    ? await db.query.auditLogs.findFirst({
+    ? await tx.query.auditLogs.findFirst({
         where: { userId, action: "LOGIN" },
         orderBy: { createdAt: "desc" },
         columns: { createdAt: true },
@@ -41,7 +51,7 @@ async function recentFailures(username: string, userId: number | undefined) {
     : undefined;
   const since = lastLogin && lastLogin.createdAt > windowStart ? lastLogin.createdAt : windowStart;
 
-  const rows = await db
+  const rows = await tx
     .select({ createdAt: auditLogs.createdAt })
     .from(auditLogs)
     .where(
@@ -50,10 +60,38 @@ async function recentFailures(username: string, userId: number | undefined) {
         // Tanggal dibandingkan lewat kolomnya, supaya Drizzle mengirimnya sebagai waktu UTC (bagian 11).
         gt(auditLogs.createdAt, since),
         sql`${auditLogs.detail} ->> 'username' = ${username}`,
+        did ? sql`${auditLogs.detail} ->> 'device' = ${did}` : sql`${auditLogs.detail} ->> 'device' IS NULL`,
       ),
     )
     .orderBy(desc(auditLogs.createdAt));
   return rows.map((r) => r.createdAt);
+}
+
+/**
+ * Memeriksa kunci, lalu mencatat percobaan ini sebagai gagal sebelum password diperiksa. Keduanya berjalan
+ * bergiliran per username (advisory lock), jadi percobaan yang dikirim bersamaan tidak bisa sama-sama lolos
+ * pemeriksaan kunci. Jika password ternyata benar, catatannya diubah menjadi LOGIN.
+ */
+async function startAttempt(username: string, userId: number | undefined, did: string | null) {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`login:${username}`}))`);
+    const lock = loginLockState(
+      await recentFailures(tx, username, userId, did),
+      new Date(),
+      config.loginMaxAttempts,
+      config.loginLockMinutes,
+    );
+    const detail = { username, device: did ?? undefined };
+    if (lock.locked) {
+      await tx.insert(auditLogs).values(auditValues({ userId, action: "LOGIN_BLOCKED", detail }));
+      return { locked: true as const, retryAfterMinutes: lock.retryAfterMinutes };
+    }
+    const [row] = await tx
+      .insert(auditLogs)
+      .values(auditValues({ userId, action: "LOGIN_FAILED", detail }))
+      .returning({ id: auditLogs.id });
+    return { locked: false as const, auditId: row.id };
+  });
 }
 
 export const actions: Actions = {
@@ -75,18 +113,13 @@ export const actions: Actions = {
       where: { username },
       columns: { id: true, role: true, isActive: true, passwordHash: true, mustChangePassword: true },
     });
+    const did = await knownDeviceId(cookies, user?.id);
 
     // Cek kunci sebelum memeriksa password, agar penebakan berhenti total selama dikunci.
-    const lock = loginLockState(
-      await recentFailures(username, user?.id),
-      new Date(),
-      config.loginMaxAttempts,
-      config.loginLockMinutes,
-    );
-    if (lock.locked) {
-      await logAudit({ userId: user?.id, action: "LOGIN_BLOCKED", detail: { username } });
+    const attempt = await startAttempt(username, user?.id, did);
+    if (attempt.locked) {
       return fail(400, {
-        message: `Terlalu banyak percobaan login yang gagal. Coba lagi dalam ${lock.retryAfterMinutes} menit.`,
+        message: `Terlalu banyak percobaan login yang gagal. Coba lagi dalam ${attempt.retryAfterMinutes} menit.`,
         username,
       } satisfies LoginState);
     }
@@ -94,17 +127,19 @@ export const actions: Actions = {
     dummyHash ??= argon2.hash("dummy-password-for-timing");
     const passwordOk = await argon2.verify(user?.passwordHash ?? (await dummyHash), password);
 
-    if (!user || !passwordOk) {
-      await logAudit({ userId: user?.id, action: "LOGIN_FAILED", detail: { username } });
-      return fail(400, { message: INVALID_LOGIN, username } satisfies LoginState);
-    }
+    // Password salah: catatan LOGIN_FAILED dari startAttempt dibiarkan.
+    if (!user || !passwordOk) return fail(400, { message: INVALID_LOGIN, username } satisfies LoginState);
     if (!user.isActive) {
-      await logAudit({ userId: user.id, action: "LOGIN_FAILED", detail: { username, reason: "inactive" } });
+      await db
+        .update(auditLogs)
+        .set({ detail: { username, ...(did && { device: did }), reason: "inactive" } })
+        .where(eq(auditLogs.id, attempt.auditId));
       return fail(400, { message: "Akun Anda dinonaktifkan. Hubungi Admin TU.", username } satisfies LoginState);
     }
 
-    await createSession(cookies, { userId: user.id, role: user.role });
-    await logAudit({ userId: user.id, action: "LOGIN" });
+    await db.update(auditLogs).set({ action: "LOGIN", detail: null }).where(eq(auditLogs.id, attempt.auditId));
+    await createSession(cookies, user);
+    await rememberDevice(cookies, user.id, did);
     // Siswa hasil impor (password awal = NIS) wajib mengganti password lebih dulu (PU-14).
     redirect(303, user.mustChangePassword ? ACCOUNT_PATH : ROLE_HOME[user.role]);
   },

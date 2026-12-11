@@ -1,7 +1,7 @@
 // Pintu depan setiap request (MG-07), pengganti src/proxy.ts dan `cache()` di src/lib/dal.ts:
 // pengguna dibaca sekali dari cookie sesi, lalu aturan pengalihan halaman diterapkan.
 // Setiap `load` dan action tetap memanggil requireRole sendiri (aturan 5 di docs/6-migrasi-sveltekit.md).
-import { redirect } from "@sveltejs/kit";
+import { error, redirect } from "@sveltejs/kit";
 import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
 import { pathRedirect } from "#lib/server/access.js";
 import { scheduleAttachmentCleanup } from "#lib/server/attachments.js";
@@ -17,6 +17,10 @@ export const init: ServerInit = () => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
+  // Karakter null di alamat (`%00`) ditolak PostgreSQL dan membuat halaman error 500, misalnya di kolom pencarian.
+  // Isian form dibersihkan di skema zod (removeInvisible di #lib/validation/common.ts).
+  if (event.url.href.includes("%00")) error(400, "Alamat halaman tidak valid.");
+
   event.locals.user = await loadCurrentUser(event.cookies.get(SESSION_COOKIE));
 
   // SvelteKit mengubah redirect ini menjadi bentuk yang benar untuk setiap jenis request, termasuk
@@ -26,10 +30,17 @@ export const handle: Handle = async ({ event, resolve }) => {
   const target = pathRedirect(event.url.pathname, event.locals.user);
   if (target) redirect(event.request.method === "GET" || event.request.method === "HEAD" ? 307 : 303, target);
 
-  return resolve(event, {
+  const response = await resolve(event, {
     // Seperti next/font di aplikasi lama: file font huruf latin ikut dimuat lebih awal, bersama JS dan CSS
     // (bawaan SvelteKit). File untuk huruf lain (latin-ext, vietnamese, dan seterusnya) hanya diunduh jika dipakai.
     // Tanpa ini, teks di dalam <select> tampil 1 piksel lebih rendah di Chrome (dicek lewat screenshot, MG-16).
     preload: (file) => (file.type === "font" ? LATIN_FONT.test(file.filename) : file.type === "js" || file.type === "css"),
   });
+
+  // Halaman dan data milik pengguna yang login tidak disimpan browser. Tanpa ini, tombol Back setelah Keluar
+  // masih menampilkan halaman lama (misalnya beranda siswa) dari cache, di komputer yang dipakai bergantian.
+  if (event.locals.user && !response.headers.has("cache-control")) {
+    response.headers.set("cache-control", "private, no-store");
+  }
+  return response;
 };

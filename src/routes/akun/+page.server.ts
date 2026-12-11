@@ -7,7 +7,7 @@ import { fieldError, formValues, invalidForm, type FormState } from "#lib/forms.
 import { loginLockState } from "#lib/login-throttle.js";
 import { ROLE_HOME } from "#lib/roles.js";
 import { logAudit } from "#lib/server/audit.js";
-import { requireUser, type CurrentUser } from "#lib/server/auth.js";
+import { endUserSessions, requireUser, type CurrentUser } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { getHomeroomTeacher, getTeacherContext } from "#lib/server/homeroom.js";
 import { hashPassword, verifyPassword } from "#lib/server/password.js";
@@ -121,6 +121,8 @@ export const actions: Actions = {
       .update(users)
       .set({ passwordHash: await hashPassword(newPassword), mustChangePassword: false })
       .where(eq(users.id, user.id));
+    // Perangkat lain yang masih login (misalnya HP yang hilang) ikut keluar. Perangkat ini tetap login.
+    await endUserSessions(user.id, user.sessionId);
     await logAudit({
       userId: user.id,
       action: "PASSWORD_CHANGED",
@@ -133,7 +135,8 @@ export const actions: Actions = {
     if (user.mustChangePassword) redirect(303, ROLE_HOME[user.role]);
     return {
       success: true,
-      message: "Password berhasil diganti. Gunakan password baru saat login berikutnya.",
+      message:
+        "Password berhasil diganti. Akun Anda di perangkat lain sudah dikeluarkan. Gunakan password baru saat login berikutnya.",
     } satisfies FormState;
   },
 };

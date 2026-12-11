@@ -5,7 +5,7 @@ import { fail } from "@sveltejs/kit";
 import { eq } from "drizzle-orm";
 import type { FormState } from "#lib/forms.js";
 import { logAudit } from "./audit.js";
-import type { CurrentUser } from "./auth.js";
+import { endUserSessions, type CurrentUser } from "./auth.js";
 import { db } from "./db.js";
 import { users } from "./schema.js";
 
@@ -24,6 +24,8 @@ export async function setUserActive(admin: CurrentUser, userId: number, formData
   if (user.role === "ADMIN") return fail(400, { message: "Akun admin tidak bisa diubah dari halaman ini." } satisfies FormState);
 
   await db.update(users).set({ isActive: active }).where(eq(users.id, userId));
+  // Akun yang dinonaktifkan keluar dari semua perangkat. Saat diaktifkan lagi, pemiliknya harus login ulang.
+  if (!active) await endUserSessions(userId);
   await logAudit({
     userId: admin.id,
     action: `${ENTITY_BY_ROLE[user.role].prefix}_${active ? "ACTIVATE" : "DEACTIVATE"}`,

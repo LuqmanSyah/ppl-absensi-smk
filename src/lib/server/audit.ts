@@ -42,18 +42,23 @@ function getClientIp() {
   }
 }
 
+/** Isi baris audit log, untuk dicatat di dalam transaksi sendiri (misalnya percobaan login). */
+export function auditValues(input: AuditInput) {
+  return {
+    userId: input.userId ?? null,
+    action: input.action,
+    entity: input.entity,
+    entityId: input.entityId,
+    // JSON.stringify membuang isian `undefined`, sama dengan Prisma.
+    detail: input.detail as JsonValue | undefined,
+    ipAddress: getClientIp(),
+  };
+}
+
 /** Menyimpan audit log. Kegagalan mencatat tidak boleh menggagalkan aksi utama. */
 export async function logAudit(input: AuditInput) {
   try {
-    await db.insert(auditLogs).values({
-      userId: input.userId ?? null,
-      action: input.action,
-      entity: input.entity,
-      entityId: input.entityId,
-      // JSON.stringify membuang isian `undefined`, sama dengan Prisma.
-      detail: input.detail as JsonValue | undefined,
-      ipAddress: getClientIp(),
-    });
+    await db.insert(auditLogs).values(auditValues(input));
   } catch (error) {
     logger.error({ err: error, action: input.action }, "Gagal menyimpan audit log");
   }

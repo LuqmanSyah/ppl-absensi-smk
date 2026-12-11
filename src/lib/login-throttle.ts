@@ -3,7 +3,9 @@
 //
 // Hitungan diambil dari audit log (LOGIN_FAILED), jadi tidak perlu tabel baru.
 // Kunci berlaku per username, bukan per IP, karena satu sekolah biasanya
-// keluar lewat satu IP publik yang sama.
+// keluar lewat satu IP publik yang sama. Perangkat yang pernah berhasil login
+// dihitung terpisah, supaya orang lain tidak bisa sengaja mengunci pemilik akun
+// (PU-19, #lib/server/known-device.ts).
 
 export type LockState = { locked: false } | { locked: true; retryAfterMinutes: number };
 

@@ -107,6 +107,29 @@ export const users = pgTable(
   (table) => [uniqueIndex("users_username_key").using("btree", table.username.asc().nullsLast())],
 );
 
+/**
+ * Sesi login per perangkat. Token di cookie hanya berlaku selama barisnya masih ada, jadi Keluar benar-benar
+ * mematikan token perangkat itu, dan ganti password atau akun dinonaktifkan mematikan sesi di perangkat lain.
+ * `id` juga tertulis di token (`sid`). Baris yang sudah kedaluwarsa dibersihkan saat pemiliknya login lagi.
+ */
+export const loginSessions = pgTable(
+  "login_sessions",
+  {
+    id: varchar({ length: 32 }).primaryKey(),
+    userId: integer("user_id").notNull(),
+    createdAt: utcTimestamp("created_at")
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    expiresAt: utcTimestamp("expires_at").notNull(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "login_sessions_user_id_fkey" })
+      .onUpdate("cascade")
+      .onDelete("cascade"),
+    index("login_sessions_user_id_idx").using("btree", table.userId.asc().nullsLast()),
+  ],
+);
+
 export const admins = pgTable(
   "admins",
   {
@@ -586,6 +609,14 @@ export const attendanceEvents = pgTable(
 
 // ---------- Izin/sakit/dispensasi, BK, dan audit ----------
 
+/**
+ * Izin/sakit/dispensasi. Pengajuan yang menunggu atau disetujui milik satu siswa tidak boleh bertumpang tindih
+ * tanggalnya. Aturannya berupa EXCLUDE di database (migrasi manual `drizzle/20261210222305_izin_tidak_tumpang_tindih`),
+ * dengan alasan yang sama seperti class_enrollments di atas:
+ *   ALTER TABLE "leave_requests" ADD CONSTRAINT "leave_requests_no_overlap"
+ *     EXCLUDE USING gist ("student_id" WITH =, daterange("date_from", "date_to", '[]') WITH &&)
+ *     WHERE ("status" IN ('PENDING', 'APPROVED'));
+ */
 export const leaveRequests = pgTable(
   "leave_requests",
   {

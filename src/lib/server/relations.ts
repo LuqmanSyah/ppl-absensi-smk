@@ -20,6 +20,10 @@ export const relations = defineRelations(schema, (r) => ({
     createdLeaves: r.many.leaveRequests({ alias: "leave_created_by" }),
     reviewedLeaves: r.many.leaveRequests({ alias: "leave_reviewed_by" }),
     auditLogs: r.many.auditLogs(),
+    loginSessions: r.many.loginSessions(),
+  },
+  loginSessions: {
+    user: r.one.users({ from: r.loginSessions.userId, to: r.users.id, optional: false }),
   },
   admins: {
     user: r.one.users({ from: r.admins.userId, to: r.users.id, optional: false }),
