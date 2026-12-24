@@ -157,6 +157,8 @@ PORT=3000 ORIGIN=http://localhost:3000 bun run start
 | `bun run db:generate` | Membuat migrasi dari perubahan `schema.ts` |
 | `bun run db:check-schema` | Memastikan skema Drizzle sama dengan database |
 | `bun run db:backup` | Backup database dan lampiran izin ke `backups/` |
+| `bun run grafana:up`, `bun run grafana:down` | Menyalakan / mematikan Grafana untuk memantau `bun run dev`. Cara pakai: [`docs/8-observability.md`](docs/8-observability.md) |
+| `bun run docker:observability` | Seperti `docker:up`, ditambah Grafana di [http://localhost:3001](http://localhost:3001) |
 | `bunx drizzle-kit studio` | Melihat isi database |
 
 ## Pengujian

@@ -12,6 +12,7 @@ absensi-smk/
 ├── scripts/      alat bantu: isi data contoh, reset, backup database
 ├── static/       ikon dan file yang dikirim apa adanya ke browser
 ├── docs/         dokumen proyek (rencana, keputusan, panduan uji)
+├── grafana/      isi dashboard pemantauan
 └── .github/      template Pull Request di GitHub
 ```
 
@@ -26,6 +27,7 @@ Beberapa folder lain muncul sendiri saat aplikasi dipasang atau dijalankan. Fold
 | `e2e/` | Tes end-to-end (Playwright). Satu file per kelompok fitur, bernomor sesuai urutan pembuatan, misalnya `11-attendance.spec.ts` untuk absensi. `mobile.spec.ts` menguji tampilan HP | Saat menambah fitur, tambahkan tesnya di sini |
 | `scripts/` | Skrip yang dijalankan lewat `bun run`: `seed.ts` (data contoh), `create-developer.ts` (akun panel Developer), `reset-db.ts` (membuat ulang database), `baseline-db.ts`, `check-schema.ts` (mencocokkan skema dengan database), `backup-db.sh` (backup), `tunnel-url.sh` (alamat tunnel aplikasi di Docker), dan `ukur.ts` (mengukur kecepatan dan RAM, catatan migrasi) | Saat mengubah data contoh atau cara backup |
 | `static/` | Ikon aplikasi, favicon, dan `manifest.webmanifest` (supaya aplikasi bisa dipasang di layar utama HP) | Saat mengganti ikon atau nama aplikasi di HP |
+| `grafana/` | Dashboard Grafana (`dashboards/absensi.json`) dan pengaturan untuk memasangnya (D-33) | Saat mengubah dashboard, lihat [`8-observability.md`](8-observability.md) |
 | `docs/` | Dokumen proyek. Daftar isinya ada di [`README.md`](README.md) | Saat mencari rencana, keputusan, panduan uji, atau aturan kerja programmer (`6-catatan-programmer.md`) |
 
 ## 3. Isi `src/`
@@ -35,6 +37,7 @@ src/
 ├── routes/          halaman aplikasi
 ├── lib/             kode bersama yang dipakai banyak halaman
 ├── hooks.server.ts  dijalankan di setiap permintaan: mencatat waktu dan error, membaca login, mengarahkan ke /login
+├── instrumentation.server.ts  dijalankan sekali sebelum kode lain: menyalakan pengiriman data ke Grafana
 ├── app.html         kerangka HTML semua halaman
 ├── app.css          gaya dasar (Tailwind CSS)
 └── app.d.ts         tipe data bersama untuk TypeScript
@@ -102,7 +105,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `leave-review.ts`, `leave-concern.ts`, `dispensation.ts`, `internship.ts`, `homeroom.ts`, `leave-lock.ts` | Konfirmasi izin, catatan "izin tidak jelas" dari guru mapel, dispensasi, catatan PKL (D-27), pemeriksaan wali kelas dan guru pengajar kelas, dan penyimpanan izin satu siswa yang dibuat bergiliran |
 | `attachments.ts` | Menyimpan, membuka, dan menghapus lampiran surat izin |
 | `audit.ts` | Mencatat siapa melakukan apa ke audit log |
-| `observability/` | Pencatatan untuk panel Developer: setiap permintaan dan error (`observe.ts`), kode kejadian (`request-context.ts`), angka per halaman (`request-stats.ts`), daftar error (`error-log.ts`), membuang data pribadi dari error (`safe-error.ts`), dan aturan menampilkan audit log (`activity.ts`) |
+| `observability/` | Pencatatan untuk panel Developer: setiap permintaan dan error (`observe.ts`), kode kejadian (`request-context.ts`), angka per halaman (`request-stats.ts`), daftar error (`error-log.ts`), membuang data pribadi dari error (`safe-error.ts`), dan aturan menampilkan audit log (`activity.ts`). Untuk Grafana: `telemetry.ts`, `span-privacy.ts`, dan `otel-log.ts` (lihat [`8-observability.md`](8-observability.md)) |
 | `settings.ts`, `config.ts` | Pengaturan dari menu **Pengaturan** dan dari `.env` |
 | `school-time.ts`, `semester-context.ts` | Waktu server dan semester berjalan |
 | `flash.ts`, `logger.ts`, `params.ts`, `user-name.ts` | Pesan setelah form disimpan, log server, dan alat bantu kecil |
@@ -127,6 +130,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `package.json`, `bun.lock` | Daftar paket yang dipakai dan perintah `bun run`. `bun.lock` mencatat versi pasti setiap paket, diperbarui sendiri oleh `bun install` |
 | `.env.example` | Contoh pengaturan untuk `.env`. File `.env` opsional untuk Docker Compose |
 | `docker-compose.yml` | Menjalankan database, menyiapkan kunci login di volume `auth` jika diperlukan, menjalankan migrasi dan seed, aplikasi, dan Cloudflare quick tunnel. Hanya database: `docker compose up -d db` |
+| `docker-compose.observability.yml` | Tambahan untuk `docker-compose.yml`: container Grafana, hanya menyala jika diminta |
 | `Dockerfile`, `.dockerignore` | Cara membuat image aplikasi (Bun) untuk `docker-compose.yml`, dan file yang tidak ikut ke image |
 | `vite.config.ts` | Pengaturan SvelteKit dan Vite |
 | `drizzle.config.ts` | Pengaturan Drizzle: letak `schema.ts` dan folder `drizzle/` |

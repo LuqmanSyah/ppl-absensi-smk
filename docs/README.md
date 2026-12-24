@@ -13,6 +13,7 @@ Folder ini berisi semua dokumen proyek selain kode. Dokumen ditulis supaya bisa 
 | Tahu data apa yang disimpan aplikasi (untuk programmer: struktur database) | [`5-database.md`](5-database.md) |
 | Tahu aturan kerja dan jebakan sebelum menulis kode (untuk programmer) | [`6-catatan-programmer.md`](6-catatan-programmer.md) |
 | Tahu isi setiap folder di project dan harus membuka folder mana | [`7-struktur-folder.md`](7-struktur-folder.md) |
+| Memantau aplikasi dengan Grafana, dan mencari penyebab error atau halaman lambat | [`8-observability.md`](8-observability.md) |
 | Menguji aplikasi | [`pengujian/panduan-uji.md`](pengujian/panduan-uji.md) |
 | Tahu menu apa saja di setiap peran dan apa yang bisa dilakukan di dalamnya, sebagai daftar centang saat uji di browser | [`pengujian/daftar-menu.md`](pengujian/daftar-menu.md) |
 | Melihat pekerjaan yang sudah selesai, termasuk cerita pemindahan aplikasi ke SvelteKit | [`arsip/`](arsip/) |
@@ -27,6 +28,7 @@ docs/
 ├── 5-database.md           data yang disimpan aplikasi
 ├── 6-catatan-programmer.md aturan kerja dan jebakan untuk programmer
 ├── 7-struktur-folder.md    isi setiap folder di project
+├── 8-observability.md     memantau aplikasi dengan Grafana
 ├── pengujian/
 │   ├── panduan-uji.md      langkah uji semua fitur
 │   ├── daftar-menu.md      daftar menu per peran dan isinya, untuk uji di browser (formulir kosong)
@@ -57,7 +59,7 @@ Kode dipakai supaya satu hal bisa dirujuk dengan singkat. **Kode tidak pernah di
 | MD-01 sampai MD-11 | Pekerjaan dari masukan dosen | `arsip/masukan-dosen.md` |
 | PU-01 sampai PU-19 | Perbaikan dari hasil uji tim | `arsip/perbaikan-hasil-uji.md` (PU-01 sampai PU-17, PU-19), `2-pekerjaan.md` (PU-18) |
 | I4-01 sampai I4-22 | Pekerjaan iterasi 4 | `arsip/iterasi-4-langkah-1.md` (I4-01 sampai I4-12), `arsip/iterasi-4-langkah-2-6.md` (I4-13 sampai I4-22). Yang ditunda tercatat di `2-pekerjaan.md` bagian 4 |
-| D-01 sampai D-32 | Keputusan tim | `3-keputusan.md` |
+| D-01 sampai D-33 | Keputusan tim | `3-keputusan.md` |
 | OB-01 sampai OB-03 | Belajar observability: panel Developer dan alat pemantauan | `2-pekerjaan.md` |
 | MG-01 sampai MG-20 | Pekerjaan pemindahan aplikasi ke SvelteKit | `arsip/migrasi-sveltekit.md`, MG-19 di `2-pekerjaan.md` |
 | PS-01 sampai PS-12 | Perbedaan aplikasi dengan cara sekolah sungguhan | `4-riset-sekolah.md` bagian 5 |
@@ -119,6 +121,9 @@ Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung k
 | Tes otomatis | Program yang mencoba aplikasi seperti pengguna (tes E2E, di folder `e2e/`) atau memeriksa satu aturan hitungan (unit test) |
 | Audit log | Catatan siapa melakukan apa dan kapan, misalnya siapa mencatat absen manual |
 | Observability | Kemampuan mengetahui apa yang terjadi di dalam aplikasi dari data yang dicatatnya: log (catatan kejadian), metrik (angka dari waktu ke waktu), dan trace (perjalanan satu permintaan) |
+| Span | Satu langkah di dalam trace, misalnya satu query database, lengkap dengan lamanya |
+| Grafana | Alat untuk melihat log, metrik, dan trace dalam bentuk grafik dan tabel (D-33) |
+| OpenTelemetry | Standar umum untuk mencatat dan mengirim log, metrik, dan trace |
 | Permintaan (request) | Satu kali browser meminta sesuatu ke server, misalnya membuka halaman atau mengirim form |
 | Kode kejadian | Kode 8 huruf/angka di halaman error. Developer mencarinya di panel `/dev/error` untuk menemukan penyebabnya |
 | p95 | 95 dari 100 permintaan selesai dalam waktu ini. Menggambarkan pengguna yang paling lama menunggu |

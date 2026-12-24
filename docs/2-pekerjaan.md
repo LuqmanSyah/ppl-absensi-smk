@@ -25,7 +25,7 @@ Tanda status: `[ ]` belum dikerjakan, `[~]` sedang dikerjakan, `[x]` selesai dan
 | MG-19 | Ukur RAM dan kecepatan aplikasi lama (MG-01, dari commit `ba8ba77`) dan aplikasi sekarang dengan `scripts/ukur.ts`, lalu isi tabel di `arsip/migrasi-sveltekit.md` bagian 12. Membuktikan alasan pindah (D-16) | | C | | [ ] |
 | **Belajar observability (D-32), digabung setelah demo** | | | | | |
 | OB-01 | Peran Developer dan panel `/dev`: kondisi server, halaman paling lambat, error dengan kode kejadian, dan aktivitas pengguna | | C | | [~] |
-| OB-02 | OpenTelemetry dan Grafana sebagai container tambahan yang hanya menyala jika diminta. Dicoba dulu apakah pencatatan query database otomatis jalan di Bun | OB-01 | C | | [ ] |
+| OB-02 | OpenTelemetry dan Grafana sebagai container tambahan yang hanya menyala jika diminta (D-33). Cara pakai di [`8-observability.md`](8-observability.md) | OB-01 | C | | [~] |
 | OB-03 | Latihan: sengaja membuat query lambat dan mematikan database, lalu mencari penyebabnya hanya dari data pemantauan | OB-02 | C | | [ ] |
 
 **Presentasi (pertemuan 14):**
