@@ -4,17 +4,23 @@
 //
 // Caranya menjalankan `drizzle-kit push --explain`, yang hanya menampilkan rencana perubahan tanpa
 // mengubah database (aturan 4 di docs/6-catatan-programmer.md). Skema dianggap sama jika rencananya kosong,
-// kecuali satu hal yang memang tidak bisa ditulis di skema Drizzle: EXCLUDE pada riwayat kelas.
+// kecuali yang memang tidak bisa ditulis di skema Drizzle: EXCLUDE pada riwayat kelas dan pada pengajuan izin.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-/** Perubahan yang sengaja dibiarkan (lihat komentar `classEnrollments` di schema.ts). */
+/** Perubahan yang sengaja dibiarkan (lihat komentar `classEnrollments` dan `leaveRequests` di schema.ts). */
 const KNOWN = [
   {
     type: "drop_index",
     name: "class_enrollments_no_overlap",
     reason:
       "EXCLUDE riwayat kelas dibaca drizzle-kit sebagai index biasa; SQL-nya di migrasi manual 20261205222515_aturan_manual",
+  },
+  {
+    type: "drop_index",
+    name: "leave_requests_no_overlap",
+    reason:
+      "EXCLUDE izin yang tumpang tindih dibaca drizzle-kit sebagai index biasa; SQL-nya di migrasi manual 20261210222305_izin_tidak_tumpang_tindih",
   },
 ];
 
