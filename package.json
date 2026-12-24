@@ -34,7 +34,10 @@
     "db:backup": "./scripts/backup-db.sh",
     "docker:up": "docker compose up -d --build && ./scripts/tunnel-url.sh",
     "docker:url": "./scripts/tunnel-url.sh",
-    "docker:down": "docker compose down"
+    "docker:down": "docker compose -f docker-compose.yml -f docker-compose.observability.yml down",
+    "docker:observability": "docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d --build && echo 'Grafana: http://localhost:3001' && ./scripts/tunnel-url.sh",
+    "grafana:up": "docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d --wait grafana && echo 'Grafana: http://localhost:3001'",
+    "grafana:down": "docker compose -f docker-compose.yml -f docker-compose.observability.yml rm -sf grafana"
   },
   "dependencies": {
     "@opentelemetry/api": "1.10.0",

@@ -1,0 +1,9 @@
+# Memasang isi folder dashboards/ ke Grafana saat container menyala. Perubahan dari layar Grafana tidak tersimpan ke file:
+# ekspor JSON-nya dari Grafana, lalu ganti isi dashboards/absensi.json.
+apiVersion: 1
+
+providers:
+  - name: Absensi SMK
+    type: file
+    options:
+      path: /etc/absensi/dashboards

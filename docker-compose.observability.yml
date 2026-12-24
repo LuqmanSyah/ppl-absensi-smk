@@ -1,0 +1,35 @@
+# Alat pemantauan (OB-02): Grafana beserta penyimpan trace (Tempo), metrik (Prometheus), dan log (Loki) dalam satu
+# container. Tidak menyala bersama `docker compose up` biasa. Ada dua cara memakainya, dijelaskan di
+# docs/8-observability.md:
+#   bun run grafana:up             hanya Grafana, untuk aplikasi yang dijalankan dengan `bun run dev`
+#   bun run docker:observability   semuanya di Docker, aplikasi langsung mengirim datanya ke Grafana
+#
+# Image ini dibuat untuk belajar dan uji coba, bukan untuk server sungguhan. Grafana bisa dibuka tanpa login, jadi
+# port-nya hanya dibuka untuk laptop ini (127.0.0.1) dan tidak lewat tunnel.
+
+services:
+  app:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://grafana:4318
+
+  grafana:
+    image: grafana/otel-lgtm:0.44.0
+    container_name: absensi-grafana
+    restart: "no"
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3001}:3000"
+      # Pintu masuk data dari `bun run dev`.
+      - "127.0.0.1:4318:4318"
+    environment:
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/absensi/dashboards/absensi.json
+      GF_ANALYTICS_REPORTING_ENABLED: "false" # statistik pemakaian tidak dikirim ke pembuat Grafana
+      # Tanpa ini, kejadian pertama sejak aplikasi menyala (misalnya error 500 yang baru sekali) terhitung nol di
+      # grafik, karena Prometheus menghitung selisih dari titik data sebelumnya yang belum ada.
+      PROMETHEUS_EXTRA_ARGS: --enable-feature=created-timestamp-zero-ingestion
+    volumes:
+      - ./grafana/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/absensi.yaml:ro
+      - ./grafana/dashboards:/etc/absensi/dashboards:ro
+      - grafana:/data
+
+volumes:
+  grafana:
