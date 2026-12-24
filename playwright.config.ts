@@ -34,6 +34,8 @@ export default defineConfig({
       ORIGIN: `http://localhost:${E2E_PORT}`,
       UPLOAD_DIR: E2E_UPLOAD_DIR,
       BODY_SIZE_LIMIT: "3M",
+      // Tes tidak mengirim data ke Grafana, walaupun alamatnya diisi di .env.
+      OTEL_EXPORTER_OTLP_ENDPOINT: "",
     },
     url: `http://localhost:${E2E_PORT}/login`,
     reuseExistingServer: false,

@@ -37,6 +37,11 @@
     "docker:down": "docker compose down"
   },
   "dependencies": {
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "0.303.0",
+    "@opentelemetry/instrumentation-pg": "0.80.0",
+    "@opentelemetry/sdk-node": "0.303.0",
+    "@opentelemetry/sdk-trace": "3.2.0",
     "argon2": "0.45.2",
     "drizzle-orm": "1.0.0-rc.6",
     "exceljs": "4.4.0",

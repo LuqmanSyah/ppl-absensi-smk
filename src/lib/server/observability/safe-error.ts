@@ -9,7 +9,8 @@ export type SafeError = { type: string; message: string; code?: string; stack?: 
 const MAX_MESSAGE = 500;
 const MAX_CAUSES = 3;
 
-function cleanMessage(message: string, code: string | undefined) {
+/** Pesan error tanpa nilai query dan tanpa isian pengguna. `code` adalah kode PostgreSQL, jika ada. */
+export function cleanMessage(message: string, code: string | undefined) {
   let text = message.split("\nparams:")[0];
   // Kode 22xxx: isian yang bentuknya salah. PostgreSQL mengutip isiannya di akhir pesan,
   // misalnya `invalid input syntax for type integer: "..."`.
@@ -18,10 +19,9 @@ function cleanMessage(message: string, code: string | undefined) {
 }
 
 /** Baris "at ..." saja. Bagian awal stack mengulang pesan error, jadi dibuang dulu. */
-function framesOf(error: Error) {
-  const stack = error.stack ?? "";
-  const start = error.message ? stack.indexOf(error.message) : -1;
-  const frames = stack.slice(start < 0 ? 0 : start + error.message.length).split("\n");
+export function stackFrames(stack: string, message: string) {
+  const start = message ? stack.indexOf(message) : -1;
+  const frames = stack.slice(start < 0 ? 0 : start + message.length).split("\n");
   return (
     frames
       .filter((line) => /^\s+at /.test(line))
@@ -40,7 +40,7 @@ export function safeError(value: unknown, depth = 0): SafeError {
     // Koneksi database yang ditolak berupa AggregateError tanpa pesan, hanya kode ECONNREFUSED.
     message: cleanMessage(value.message, code) || code || value.name,
     code,
-    stack: framesOf(value),
+    stack: value.stack ? stackFrames(value.stack, value.message) : undefined,
     cause: value.cause !== undefined && depth < MAX_CAUSES ? safeError(value.cause, depth + 1) : undefined,
   };
 }

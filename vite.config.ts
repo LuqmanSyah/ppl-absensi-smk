@@ -16,6 +16,8 @@ export default defineConfig({
     tailwindcss(),
     sveltekit({
       adapter: adapter(),
+      // Trace OpenTelemetry (OB-02). Baru dikirim jika OTEL_EXPORTER_OTLP_ENDPOINT diisi (src/instrumentation.server.ts).
+      tracing: { server: true },
       compilerOptions: {
         // Paksa mode runes untuk semua komponen proyek, kecuali library. Bisa dihapus di Svelte 6.
         runes: ({ filename }) => (filename.split(/[/\\]/).includes("node_modules") ? undefined : true),
