@@ -822,8 +822,8 @@
     {
       "id": 11,
       "type": "table",
-      "title": "Trace yang gagal",
-      "description": "Klik kode di kolom Trace untuk melihat bagian mana yang rusak.",
+      "title": "Trace yang gagal (20 terbaru)",
+      "description": "Klik kode di kolom Trace untuk melihat bagian mana yang rusak. Yang lebih lama tidak ditampilkan. Untuk melihatnya, persempit rentang waktu: klik dan geser mouse di salah satu grafik.",
       "gridPos": {
         "x": 0,
         "y": 29,
@@ -842,7 +842,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{ resource.service.name = \"absensi-smk\" && nestedSetParent < 0 && .request_id =~ \"${kode}.*\" && status = error }",
+          "query": "{ resource.service.name = \"absensi-smk\" && nestedSetParent < 0 && .request_id =~ \"${kode}.*\" && status = error } with (most_recent=true)",
           "limit": 20,
           "tableType": "traces"
         }
@@ -938,8 +938,8 @@
     {
       "id": 12,
       "type": "table",
-      "title": "Trace yang lambat (lebih dari 0,3 detik)",
-      "description": "Klik kode di kolom Trace untuk melihat bagian mana yang memakan waktu.",
+      "title": "Trace yang lambat (20 terbaru, di atas 0,3 detik)",
+      "description": "Klik kode di kolom Trace untuk melihat bagian mana yang memakan waktu. Yang lebih lama tidak ditampilkan. Untuk melihatnya, persempit rentang waktu: klik dan geser mouse di salah satu grafik.",
       "gridPos": {
         "x": 12,
         "y": 29,
@@ -958,7 +958,7 @@
             "uid": "tempo"
           },
           "queryType": "traceql",
-          "query": "{ resource.service.name = \"absensi-smk\" && nestedSetParent < 0 && .request_id =~ \"${kode}.*\" && duration > 300ms }",
+          "query": "{ resource.service.name = \"absensi-smk\" && nestedSetParent < 0 && .request_id =~ \"${kode}.*\" && duration > 300ms } with (most_recent=true)",
           "limit": 20,
           "tableType": "traces"
         }
@@ -1054,8 +1054,8 @@
     {
       "id": 13,
       "type": "logs",
-      "title": "Log",
-      "description": "Isinya sama dengan log di terminal. Buka satu baris, lalu klik tombol Trace untuk melihat perjalanan permintaannya.",
+      "title": "Log (200 terbaru)",
+      "description": "Isinya sama dengan log di terminal. Buka satu baris, lalu klik tombol Trace untuk melihat perjalanan permintaannya. Yang lebih lama tidak ditampilkan. Untuk melihatnya, persempit rentang waktu: klik dan geser mouse di salah satu grafik.",
       "gridPos": {
         "x": 0,
         "y": 37,

@@ -59,7 +59,7 @@ Mulai dari yang umum, lalu mengerucut:
 2. **Trace**: di permintaan itu, langkah mana yang bermasalah?
 3. **Log**: apa persisnya pesan kesalahannya?
 
-Jika sudah punya kode kejadian dari pengguna, langsung mulai dari log.
+Sebelum pindah dari metrik ke trace dan log, persempit dulu rentang waktunya (bagian 4.4). Jika sudah punya kode kejadian dari pengguna, langsung mulai dari log.
 
 | Data | Di panel `/dev` | Di Grafana |
 |---|---|---|
@@ -104,6 +104,17 @@ Rentang waktu diatur di kanan atas. Tanda **i** di samping judul berisi penjelas
 - **Grafik garis dan batang adalah perkiraan.** Naik turunnya benar, jumlahnya tidak pasti, terutama di rentang yang pendek. Kotak **Permintaan** dan **Gagal** dihitung dari log, jadi jumlahnya pasti.
 - **Garis terputus bukan error.** Artinya tidak ada permintaan pada waktu itu.
 
+### 4.4 Persempit waktu sebelum membaca trace dan log
+
+Grafik menghitung semua data. Tabel trace hanya memuat **20 terbaru**, dan bagian **Log** hanya **200 terbaru**, dari rentang waktu yang dipilih. Sepuluh menit yang ramai bisa berisi 3.000 log, jadi awal kejadiannya tidak terlihat. Datanya masih tersimpan, hanya tidak dimuat.
+
+1. Di grafik, cari titik tempat garis mulai naik.
+2. Klik dan geser mouse dari sekitar 30 detik sebelum titik itu sampai sedikit sesudahnya. Semua panel ikut pindah ke rentang tersebut. Mulai lebih awal, karena garis bisa terlambat belasan detik dari kejadiannya.
+3. Lihat jam di baris paling bawah pada tabel trace atau log. Jika masih jauh dari awal rentang, persempit lagi.
+4. Baca dari baris **paling bawah**. Itu yang pertama terjadi.
+
+Untuk kembali ke rentang sebelumnya, tekan tombol kembali di browser.
+
 ## 5. Membaca Log
 
 ### 5.1 Satu baris log
@@ -116,7 +127,7 @@ Waktu         Tingkat  Kode      Isi
 00:05:15.143  ERROR    75a081c4  Error tak terduga: DrizzleQueryError relation "leave_requests" does not exist
 ```
 
-Kode kejadiannya sama, jadi kedua baris itu milik permintaan yang sama. Baris terbaru ada di atas.
+Kode kejadiannya sama, jadi kedua baris itu milik permintaan yang sama. Baris terbaru ada di atas, dan hanya 200 yang dimuat (bagian 4.4).
 
 | Tingkat | Di terminal | Artinya |
 |---|---|---|
@@ -220,6 +231,8 @@ Query lambat ke tabel tertentu           { .db.query.text =~ ".*leave_requests.*
 Permintaan dengan lebih dari 20 langkah  { resource.service.name = "absensi-smk" } | count() > 20
 ```
 
+Hasilnya dibatasi 20, dan **bukan** yang terbaru. Tambahkan ` with (most_recent=true)` di akhir untuk mendapat yang terbaru, atau naikkan **Limit** di bagian **Options**.
+
 ## 7. Dua Contoh Lengkap
 
 **Pengguna mengirim kode kejadian `75a081c4`**
@@ -233,8 +246,9 @@ Permintaan dengan lebih dari 20 langkah  { resource.service.name = "absensi-smk"
 
 1. Di `/dev`, cari halamannya di **Halaman paling lambat**. Bandingkan p95 dengan median: selalu lambat, atau hanya kadang-kadang?
 2. Di Grafana, lihat **Lama jawaban**: sejak kapan, dan semua halaman atau hanya sebagian?
-3. Buka salah satu **Trace yang lambat** untuk halaman itu, lalu ikuti batang yang panjang.
-4. Bandingkan dengan trace halaman yang sama saat sedang cepat.
+3. Persempit rentang waktu ke sekitar awal kejadian (bagian 4.4).
+4. Buka salah satu **Trace yang lambat** untuk halaman itu, lalu ikuti batang yang panjang.
+5. Bandingkan dengan trace halaman yang sama saat sedang cepat.
 
 ## 8. Yang Tidak Ikut Terkirim
 
