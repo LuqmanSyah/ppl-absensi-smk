@@ -1,6 +1,9 @@
-# Memantau Aplikasi dengan Grafana
+# Memantau Aplikasi
 
-Dokumen ini menjelaskan cara menyalakan Grafana, membaca isinya, dan menelusuri satu error sampai ke penyebabnya. Alasan memakai Grafana ada di `3-keputusan.md` (D-33). Bagian 1 dan 3 bisa dibaca siapa saja, sisanya untuk programmer.
+Dokumen ini menjelaskan cara membaca metrik, log, dan trace di panel Developer (`/dev`) dan di Grafana, sampai ketemu penyebab sebuah masalah. Alasan memakai keduanya ada di `3-keputusan.md` (D-32 dan D-33). Ditulis untuk yang baru belajar.
+
+- Baru pertama kali: baca bagian 1, nyalakan dengan bagian 2, lalu ikuti contoh di bagian 7.
+- Bingung membaca satu tampilan: bagian 4 (metrik), 5 (log), atau 6 (trace).
 
 ## 1. Apa yang Dilihat
 
@@ -48,38 +51,192 @@ Buka [http://localhost:3001](http://localhost:3001). Tidak perlu login, dan dash
 | Kembali ke Docker tanpa pemantauan | `bun run grafana:down`, lalu `bun run docker:up` |
 | Memakai port lain untuk Grafana | Isi `GRAFANA_PORT=3005` di `.env` |
 
-## 3. Membaca Dashboard
+## 3. Urutan Membaca
 
-Rentang waktunya diatur di kanan atas. Tanda **i** di samping setiap judul berisi penjelasannya.
+Mulai dari yang umum, lalu mengerucut:
 
-| Bagian | Yang diperhatikan |
+1. **Metrik**: apakah ada masalah, di halaman mana, dan sejak kapan?
+2. **Trace**: di permintaan itu, langkah mana yang bermasalah?
+3. **Log**: apa persisnya pesan kesalahannya?
+
+Jika sudah punya kode kejadian dari pengguna, langsung mulai dari log.
+
+| Data | Di panel `/dev` | Di Grafana |
+|---|---|---|
+| Metrik | **Ringkasan**: angka sejak aplikasi menyala | Grafik dari waktu ke waktu |
+| Trace | Tidak ada | Tabel **Trace yang gagal** dan **Trace yang lambat** |
+| Log | **Error**: hanya yang rusak, 100 terbaru | Bagian **Log**: semua permintaan |
+| Siapa melakukan apa | **Aktivitas** | Tidak ada |
+
+Contoh di bagian 4 sampai 6 berasal dari satu uji sungguhan pada 25 Desember 2026. Saat itu satu tabel sengaja dikunci sekitar satu detik, dan tabel izin sengaja dihilangkan sebentar.
+
+## 4. Membaca Metrik
+
+### 4.1 Median dan p95
+
+Bayangkan 100 permintaan diurutkan dari yang tercepat. **Median (p50)** adalah urutan ke-50: yang dirasakan pengguna pada umumnya. **p95** adalah urutan ke-95: yang dirasakan pengguna yang paling lama menunggu. Bandingkan keduanya:
+
+| Alamat | p95 | Median | Terlama | Dibuka | Artinya |
+|---|---|---|---|---|---|
+| `GET /siswa/riwayat` | 43 ms | 25 ms | 54 ms | 22 | Normal. Semua angkanya berdekatan |
+| `POST /login` | 274 ms | 249 ms | 274 ms | 6 | Selalu lambat, dan memang wajar: pemeriksaan password sengaja dibuat berat |
+| `GET /admin` | 820 ms | 18 ms | 820 ms | 13 | Biasanya cepat, tetapi pernah sangat lambat. Ini yang perlu diselidiki |
+
+Lihat juga kolom **Dibuka**. Pada 13 permintaan, satu yang lambat sudah cukup untuk menaikkan p95. Jangan menyimpulkan dari data yang sedikit.
+
+### 4.2 Bentuk grafik dan artinya
+
+Rentang waktu diatur di kanan atas. Tanda **i** di samping judul berisi penjelasan setiap grafik.
+
+| Yang terlihat | Kemungkinan | Lanjut ke |
+|---|---|---|
+| p50 dan p95 naik bersama | Semua halaman melambat: server atau database kewalahan | **Koneksi database** dan **Lama query database** |
+| Hanya p95 yang naik | Sebagian halaman saja | **Halaman paling lambat**, lalu **Trace yang lambat** |
+| Garis merah (Gagal) naik | Ada yang rusak | **Trace yang gagal** |
+| Garis kuning (Ditolak) naik | Alamat salah atau akses ditolak. Bukan kerusakan aplikasi | **Log** |
+| Garis hijau jatuh ke nol | Aplikasi mati, atau memang tidak ada yang memakai | Coba buka aplikasinya |
+| **Antre** di atas nol | Semua koneksi database terpakai, permintaan lain menunggu giliran | **Trace yang lambat** |
+| **RAM aplikasi** naik terus dan tidak pernah turun | Ada data yang menumpuk di memori | Bandingkan dengan rentang waktu yang lebih panjang |
+
+### 4.3 Yang sering menipu
+
+- **p95 menutupi kejadian yang jarang.** Saat uji, empat halaman butuh 0,8 sampai 1 detik karena query yang tertahan. Grafik **Lama query database (p95)** tetap di sekitar 7 ms, karena hanya 6 dari 3.316 query yang lambat. Jadi grafik yang tenang belum berarti aman. Cek juga tabel **Trace yang lambat**.
+- **Grafik garis dan batang adalah perkiraan.** Naik turunnya benar, jumlahnya tidak pasti, terutama di rentang yang pendek. Kotak **Permintaan** dan **Gagal** dihitung dari log, jadi jumlahnya pasti.
+- **Garis terputus bukan error.** Artinya tidak ada permintaan pada waktu itu.
+
+## 5. Membaca Log
+
+### 5.1 Satu baris log
+
+Setiap permintaan menulis satu baris. Permintaan yang rusak menulis satu baris lagi berisi penyebabnya:
+
+```text
+Waktu         Tingkat  Kode      Isi
+00:05:15.144  INFO     75a081c4  500 GET /bk (43.1 ms)
+00:05:15.143  ERROR    75a081c4  Error tak terduga: DrizzleQueryError relation "leave_requests" does not exist
+```
+
+Kode kejadiannya sama, jadi kedua baris itu milik permintaan yang sama. Baris terbaru ada di atas.
+
+| Tingkat | Di terminal | Artinya |
+|---|---|---|
+| INFO | `"level":30` | Catatan biasa |
+| WARN | `"level":40` | Perlu diperhatikan, aplikasi masih jalan |
+| ERROR | `"level":50` | Ada yang rusak |
+
+| Status | Artinya |
 |---|---|
-| Empat angka di atas | **Gagal** seharusnya nol. Angka merah berarti ada halaman yang rusak |
-| Permintaan per menit | Garis merah (gagal) naik, atau garis hijau tiba-tiba jatuh ke nol |
-| Lama jawaban | **p50** naik berarti semua halaman melambat. Hanya **p95** yang naik berarti sebagian halaman saja |
-| Halaman paling lambat | `/login` selalu lambat, karena pemeriksaan password sengaja dibuat berat |
-| Lama query dan koneksi database | Query melambat, atau **Antre** di atas nol: database tidak sanggup mengikuti |
-| Trace yang gagal dan yang lambat | Pintu masuk untuk mencari penyebab (bagian 4) |
-| Log | Sama dengan log di terminal |
+| 200 | Berhasil |
+| 303 | Berhasil, lalu diarahkan ke halaman lain, misalnya setelah login |
+| 403, 404 | Tidak boleh dibuka, atau tidak ada. Bukan kerusakan aplikasi |
+| 500 | Aplikasi rusak |
 
-Kotak **Permintaan** dan **Gagal** dihitung dari log, jadi jumlahnya pasti. Grafik garis dan batang berasal dari metrik. Bentuk naik turunnya benar, tetapi jumlahnya perkiraan, terutama di rentang waktu yang pendek.
+### 5.2 Menemukan penyebab di dalam error
 
-## 4. Dari Kode Kejadian ke Penyebabnya
+Satu error sering membungkus error lain. **Penyebab aslinya yang paling dalam:**
 
-Contoh: seorang guru mengirim foto layar "Terjadi kesalahan, kode kejadian: `efc42778`".
+- Di `/dev/error`: tulisan **Disebabkan oleh** yang paling bawah. Judul barisnya sudah memakai pesan ini.
+- Di Grafana: klik barisnya, lalu baca `err_cause_message` dan `err_cause_code`. `err_message` hanya bungkusnya, berisi query yang gagal.
 
-1. Isi kode itu di kotak **Kode kejadian** di kiri atas dashboard. Pastikan rentang waktunya mencakup saat kejadian.
-2. Gulir ke bagian **Log**. Baris merah menyebut jenis error-nya.
-3. Klik baris itu, lalu tombol **Trace**. Seluruh perjalanan permintaan itu terbuka.
-4. Cari span bertanda merah yang letaknya paling dalam. Itulah sumbernya. Klik untuk melihat query-nya.
+| Pesan | Artinya |
+|---|---|
+| `relation "..." does not exist` (42P01) | Tabelnya tidak ada. Biasanya migrasi belum dijalankan |
+| `column "..." does not exist` (42703) | Kolomnya tidak ada. Penyebabnya biasanya sama |
+| `ECONNREFUSED` | Database mati, atau alamatnya salah |
+| `terminating connection due to administrator command` (57P01) | Database sedang dimatikan atau dinyalakan ulang |
 
-Untuk halaman yang lambat, mulai dari tabel **Trace yang lambat**, klik kodenya, lalu cari batang yang paling panjang:
+Kode seperti 42P01 berasal dari PostgreSQL. Jika tidak ada di tabel ini, cari di internet dengan kata "PostgreSQL" di depannya.
 
-- Satu batang query yang panjang: query itu yang lambat.
-- Banyak batang query pendek yang berurutan: halaman terlalu sering bolak-balik ke database.
-- Batang halaman panjang, tetapi query di dalamnya pendek: waktunya habis di kode aplikasi, atau menunggu giliran koneksi database (lihat garis **Antre**).
+Baris `at ...` menunjukkan letak error di kode. Untuk error database, isinya sering hanya nama paket (`drizzle-orm`, `pg-pool`), bukan file kita. Nama file halamannya dilihat di trace (bagian 6.2).
 
-## 5. Yang Tidak Ikut Terkirim
+### 5.3 Mencari log tertentu di Grafana
+
+Untuk satu kode kejadian, isi kotak **Kode kejadian** di kiri atas dashboard. Untuk pencarian lain, buka menu **Explore**, pilih **Loki**, tekan **Code**, lalu tempel salah satu isi di kolom kanan:
+
+```text
+Semua error                   {service_name="absensi-smk"} | severity_text="error"
+Permintaan lebih dari 300 ms  {service_name="absensi-smk"} | ms > 300
+Satu halaman                  {service_name="absensi-smk"} | route="/guru"
+Satu pengguna                 {service_name="absensi-smk"} | userId="7"
+Kata di dalam pesan error     {service_name="absensi-smk"} | err_cause_message =~ ".*leave_requests.*"
+```
+
+Mencari kata dengan `|= "leave_requests"`, seperti di banyak contoh internet, hasilnya kosong. Cara itu hanya mencari di kalimat utama ("Error tak terduga"), sedangkan pesan error disimpan di kolom terpisah.
+
+## 6. Membaca Trace
+
+### 6.1 Cara melihatnya
+
+Ini trace halaman `/siswa` yang butuh 804 ms, disederhanakan:
+
+```text
+GET /siswa                       804 ms  ████████████████████
+└─ authenticate                  804 ms  ████████████████████
+   ├─ pg.query:SELECT              2 ms  ▏
+   └─ resolve                    802 ms  ████████████████████
+      └─ load                    801 ms  ████████████████████
+         ├─ pg.query:SELECT      0,4 ms  ▏
+         ├─ pg.query:SELECT      788 ms  ███████████████████    ← penyebabnya
+         └─ 7 query lain       3–7 ms                       ▕
+```
+
+1. **Yang menjorok ke kanan adalah bagian dari baris di atasnya.** Lama di baris atas sudah mencakup semua yang di bawahnya, jadi jangan dijumlahkan.
+2. **Posisi batang menunjukkan kapan langkah itu mulai.** Batang yang mulai di titik yang sama berjalan bersamaan. Batang yang bertangga berjalan satu per satu.
+3. **Ikuti batang panjang sampai yang paling dalam.** Di contoh ini berhenti di satu query. Tujuh query sesudahnya cepat, dan hanya ikut menunggu.
+4. **Untuk error, ikuti tanda merah sampai yang paling dalam.** Tombol **Go to span** langsung menuju ke sana.
+
+Perhatikan satuannya: 1 s = 1.000 ms, dan 1 ms = 1.000 µs.
+
+### 6.2 Nama langkah
+
+| Nama | Artinya |
+|---|---|
+| `GET /siswa` | Seluruh permintaan |
+| `...observeRequest` | Pencatat waktu. Abaikan, karena membungkus semuanya |
+| `...authenticate` | Memeriksa login, lalu melanjutkan ke halaman. Karena itu batangnya hampir sepanjang permintaan |
+| `sveltekit.resolve` | Menyiapkan halaman |
+| `sveltekit.load` | Mengambil data halaman. Klik untuk melihat nama file kodenya di `sveltekit.load.node_id`, misalnya `src/routes/siswa/+page.server.ts` |
+| `sveltekit.form_action` | Memproses form yang dikirim |
+| `pg.query:SELECT absensi` | Satu query ke database `absensi`. Klik untuk melihat isinya di `db.query.text` |
+
+### 6.3 Bentuk dan artinya
+
+| Bentuk | Kemungkinan |
+|---|---|
+| Satu batang query yang panjang | Query itu berat, atau sedang menunggu tabel yang dikunci proses lain |
+| Banyak batang query pendek yang bertangga | Halaman terlalu sering bolak-balik ke database, misalnya satu query untuk setiap siswa |
+| `load` panjang, query di dalamnya pendek | Waktunya habis di kode aplikasi, atau menunggu giliran koneksi (cek **Antre**) |
+| Satu batang query merah | Query itu gagal. Pesannya dilihat di log |
+
+**Selalu bandingkan dengan trace yang normal.** Buka halaman yang sama saat sedang cepat. Jika query yang sama biasanya 5 ms, isinya tidak bermasalah, dan yang perlu dicari adalah apa yang menahannya saat itu.
+
+Untuk mencari trace tertentu: menu **Explore**, pilih **Tempo**, tekan **TraceQL**, lalu tempel isi di kolom kanan:
+
+```text
+Semua permintaan ke satu halaman         { name = "GET /guru" }
+Hanya yang lambat                        { name = "GET /siswa" && duration > 300ms }
+Satu kode kejadian                       { .request_id = "75a081c4" }
+Query lambat ke tabel tertentu           { .db.query.text =~ ".*leave_requests.*" && duration > 100ms }
+Permintaan dengan lebih dari 20 langkah  { resource.service.name = "absensi-smk" } | count() > 20
+```
+
+## 7. Dua Contoh Lengkap
+
+**Pengguna mengirim kode kejadian `75a081c4`**
+
+1. Cari kodenya di `/dev/error`. Penyebabnya langsung terbaca: `relation "leave_requests" does not exist`, di `GET /bk`.
+2. Jika tidak ada di sana (aplikasi sudah dinyalakan ulang), isi kode itu di dashboard Grafana. Rentang waktunya harus mencakup saat kejadian.
+3. Di bagian **Log**, klik baris merah, lalu tombol **Trace**.
+4. Ikuti tanda merah sampai yang paling dalam untuk melihat query dan nama file halamannya.
+
+**Pengguna mengeluh halamannya lambat**
+
+1. Di `/dev`, cari halamannya di **Halaman paling lambat**. Bandingkan p95 dengan median: selalu lambat, atau hanya kadang-kadang?
+2. Di Grafana, lihat **Lama jawaban**: sejak kapan, dan semua halaman atau hanya sebagian?
+3. Buka salah satu **Trace yang lambat** untuk halaman itu, lalu ikuti batang yang panjang.
+4. Bandingkan dengan trace halaman yang sama saat sedang cepat.
+
+## 8. Yang Tidak Ikut Terkirim
 
 - Isi form, cookie, password, dan isi jawaban halaman.
 - Bagian alamat setelah tanda `?`, karena bisa berisi kode QR atau nama siswa yang dicari.
@@ -90,7 +247,7 @@ Nomor pengguna (`userId`) dan perannya tetap ada di log, supaya masalah satu aku
 
 Grafana bisa dibuka tanpa login. Karena itu alamatnya hanya bisa dibuka dari laptop yang menjalankannya, tidak dari jaringan maupun tunnel. **Jangan membuka port-nya ke luar, dan jangan memakai susunan ini di hosting sungguhan.**
 
-## 6. Jika Tidak Ada Data
+## 9. Jika Tidak Ada Data
 
 | Keadaan | Periksa |
 |---|---|
@@ -101,7 +258,7 @@ Grafana bisa dibuka tanpa login. Karena itu alamatnya hanya bisa dibuka dari lap
 
 Aplikasi tetap berjalan biasa walaupun Grafana mati. Data selama Grafana mati tidak tersimpan.
 
-## 7. Letak Kodenya
+## 10. Letak Kodenya
 
 | File | Isinya |
 |---|---|

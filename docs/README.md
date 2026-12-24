@@ -13,7 +13,7 @@ Folder ini berisi semua dokumen proyek selain kode. Dokumen ditulis supaya bisa 
 | Tahu data apa yang disimpan aplikasi (untuk programmer: struktur database) | [`5-database.md`](5-database.md) |
 | Tahu aturan kerja dan jebakan sebelum menulis kode (untuk programmer) | [`6-catatan-programmer.md`](6-catatan-programmer.md) |
 | Tahu isi setiap folder di project dan harus membuka folder mana | [`7-struktur-folder.md`](7-struktur-folder.md) |
-| Memantau aplikasi dengan Grafana, dan mencari penyebab error atau halaman lambat | [`8-observability.md`](8-observability.md) |
+| Belajar membaca log, metrik, dan trace, lalu mencari penyebab error atau halaman lambat | [`8-observability.md`](8-observability.md) |
 | Menguji aplikasi | [`pengujian/panduan-uji.md`](pengujian/panduan-uji.md) |
 | Tahu menu apa saja di setiap peran dan apa yang bisa dilakukan di dalamnya, sebagai daftar centang saat uji di browser | [`pengujian/daftar-menu.md`](pengujian/daftar-menu.md) |
 | Melihat pekerjaan yang sudah selesai, termasuk cerita pemindahan aplikasi ke SvelteKit | [`arsip/`](arsip/) |
@@ -28,7 +28,7 @@ docs/
 ├── 5-database.md           data yang disimpan aplikasi
 ├── 6-catatan-programmer.md aturan kerja dan jebakan untuk programmer
 ├── 7-struktur-folder.md    isi setiap folder di project
-├── 8-observability.md     memantau aplikasi dengan Grafana
+├── 8-observability.md     memantau aplikasi: membaca log, metrik, dan trace
 ├── pengujian/
 │   ├── panduan-uji.md      langkah uji semua fitur
 │   ├── daftar-menu.md      daftar menu per peran dan isinya, untuk uji di browser (formulir kosong)
