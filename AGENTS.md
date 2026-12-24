@@ -9,7 +9,7 @@ Aplikasi ini memakai SvelteKit 3, Svelte 5 (runes), dan Drizzle ORM `1.0.0-rc.6`
 
 ## Aturan Kerja Agent
 
-- Jangan menjalankan `git commit` atau `git push`. Setelah melakukan perubahan, biarkan perubahan di working tree; pemilik repo yang akan meninjau dan commit sendiri. Boleh menyarankan pesan commit.
+- Boleh menjalankan `git commit` dan `git push`. Pesan commit ditulis **tanpa** baris `Co-Authored-By`.
 
 ## Uji Langsung Setelah Mengerjakan Fitur
 
