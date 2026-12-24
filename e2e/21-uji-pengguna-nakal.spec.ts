@@ -110,6 +110,8 @@ test.describe("Sesi login (no. 6)", () => {
     await login(phonePage, username, undefined, "/admin");
 
     await laptop.goto("/akun");
+    // Keterangan di bawah form harus sama dengan yang benar-benar terjadi (D-18).
+    await expect(laptop.getByText("perangkat lain yang sedang login dengan akun ini langsung dikeluarkan")).toBeVisible();
     await laptop.getByLabel("Password lama").fill("password123");
     await laptop.getByLabel("Password baru", { exact: true }).fill("PasswordBaru123");
     await laptop.getByLabel("Ulangi password baru").fill("PasswordBaru123");

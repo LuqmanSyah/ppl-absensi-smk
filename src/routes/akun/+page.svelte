@@ -62,7 +62,7 @@
       <TextField name="confirmPassword" label="Ulangi password baru" type="password" autocomplete="new-password" required />
     </ActionForm>
     <p class="text-sm text-muted-foreground">
-      Perangkat lain yang sedang login dengan akun ini tetap masuk sampai sesinya berakhir (paling lama 8 jam). Jika password Anda
+      Setelah password diganti, perangkat lain yang sedang login dengan akun ini langsung dikeluarkan. Jika password Anda
       diketahui orang lain, ganti password lalu hubungi Admin TU.
     </p>
   </section>
