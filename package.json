@@ -25,6 +25,7 @@
     "test:e2e:report": "playwright show-report",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "bun scripts/seed.ts",
+    "db:developer": "bun scripts/create-developer.ts",
     "db:seed:demo": "bun scripts/seed-demo.ts",
     "db:reset": "bun scripts/reset-db.ts",
     "db:baseline": "bun scripts/baseline-db.ts",

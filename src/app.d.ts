@@ -3,7 +3,15 @@ import type { CurrentUser } from "#lib/server/auth.js";
 
 declare global {
   namespace App {
+    interface Error {
+      /** Kode kejadian, hanya ada pada error tak terduga (observability/observe.ts). Dicari Developer di /dev/error. */
+      requestId?: string;
+    }
     interface Locals {
+      /** Kode kejadian permintaan ini. */
+      requestId: string;
+      /** `true` jika ada error tak terduga, walaupun status jawabannya 200. */
+      failed?: boolean;
       /** Pengguna yang sedang login (diisi hooks.server.ts), atau `null`. */
       user: CurrentUser | null;
     }

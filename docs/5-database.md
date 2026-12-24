@@ -186,7 +186,7 @@ Enum adalah kolom yang isinya hanya boleh salah satu dari daftar nilai tertentu.
 
 | Enum | Nilai | Keterangan |
 |---|---|---|
-| `Role` | `ADMIN`, `TEACHER`, `STUDENT`, `PARENT`, `COUNSELOR` | Satu akun hanya satu peran. `COUNSELOR` = Guru BK. Wali kelas tetap `TEACHER` |
+| `Role` | `ADMIN`, `TEACHER`, `STUDENT`, `PARENT`, `COUNSELOR`, `DEVELOPER` | Satu akun hanya satu peran. `COUNSELOR` = Guru BK. Wali kelas tetap `TEACHER`. `DEVELOPER` = pemantau aplikasi (D-32), tanpa tabel profil |
 | `SessionStatus` | `ACTIVE`, `CLOSED` | Status sesi absensi |
 | `AttendanceStatus` | `HADIR`, `TERLAMBAT` | Ditentukan otomatis oleh server, atau dipilih guru saat absen manual. Alpa **tidak** disimpan, tetapi dihitung saat laporan dibuat |
 | `AttendanceMethod` | `QR`, `MANUAL` | Cara kehadiran dicatat |
@@ -703,6 +703,6 @@ Data contoh diisi dengan `bun run db:seed` (isinya di `scripts/seed.ts`), supaya
 | Siswa | 6 | `2024001` sampai `2024006` di XI RPL 1 dan XI RPL 2 sejak awal tahun ajaran. Beberapa terhubung ke orang tua |
 | Lokasi sekolah | 1 | Koordinat contoh, radius 100 m |
 
-Password akun contoh hanya untuk pengembangan dan **tidak boleh dipakai di hosting sungguhan**.
+Password akun contoh hanya untuk pengembangan dan **tidak boleh dipakai di hosting sungguhan**. Akun `developer` tidak ikut data contoh; dibuat dengan `bun run db:developer` (D-32).
 
 Hal yang masih perlu disepakati soal database (revisi SRS, satu siswa dengan banyak orang tua, dan lainnya) ada di `3-keputusan.md`.

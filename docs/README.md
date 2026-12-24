@@ -57,7 +57,8 @@ Kode dipakai supaya satu hal bisa dirujuk dengan singkat. **Kode tidak pernah di
 | MD-01 sampai MD-11 | Pekerjaan dari masukan dosen | `arsip/masukan-dosen.md` |
 | PU-01 sampai PU-19 | Perbaikan dari hasil uji tim | `arsip/perbaikan-hasil-uji.md` (PU-01 sampai PU-17, PU-19), `2-pekerjaan.md` (PU-18) |
 | I4-01 sampai I4-22 | Pekerjaan iterasi 4 | `arsip/iterasi-4-langkah-1.md` (I4-01 sampai I4-12), `arsip/iterasi-4-langkah-2-6.md` (I4-13 sampai I4-22). Yang ditunda tercatat di `2-pekerjaan.md` bagian 4 |
-| D-01 sampai D-28 | Keputusan tim | `3-keputusan.md` |
+| D-01 sampai D-32 | Keputusan tim | `3-keputusan.md` |
+| OB-01 sampai OB-03 | Belajar observability: panel Developer dan alat pemantauan | `2-pekerjaan.md` |
 | MG-01 sampai MG-20 | Pekerjaan pemindahan aplikasi ke SvelteKit | `arsip/migrasi-sveltekit.md`, MG-19 di `2-pekerjaan.md` |
 | PS-01 sampai PS-12 | Perbedaan aplikasi dengan cara sekolah sungguhan | `4-riset-sekolah.md` bagian 5 |
 | DB-01 sampai DB-19 | Kekurangan desain database yang ditemukan | `5-database.md` bagian 3 |
@@ -117,6 +118,10 @@ Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung k
 | Seed (data contoh) | Akun dan data palsu untuk mencoba aplikasi, sama untuk semua anggota tim |
 | Tes otomatis | Program yang mencoba aplikasi seperti pengguna (tes E2E, di folder `e2e/`) atau memeriksa satu aturan hitungan (unit test) |
 | Audit log | Catatan siapa melakukan apa dan kapan, misalnya siapa mencatat absen manual |
+| Observability | Kemampuan mengetahui apa yang terjadi di dalam aplikasi dari data yang dicatatnya: log (catatan kejadian), metrik (angka dari waktu ke waktu), dan trace (perjalanan satu permintaan) |
+| Permintaan (request) | Satu kali browser meminta sesuatu ke server, misalnya membuka halaman atau mengirim form |
+| Kode kejadian | Kode 8 huruf/angka di halaman error. Developer mencarinya di panel `/dev/error` untuk menemukan penyebabnya |
+| p95 | 95 dari 100 permintaan selesai dalam waktu ini. Menggambarkan pengguna yang paling lama menunggu |
 | HTTPS | Alamat web yang aman. Kamera dan GPS di browser hanya jalan lewat HTTPS |
 | Hosting | Server di internet tempat aplikasi dipasang supaya bisa dibuka dari HP mana pun |
 

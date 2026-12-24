@@ -24,7 +24,7 @@ Beberapa folder lain muncul sendiri saat aplikasi dipasang atau dijalankan. Fold
 | `src/` | Semua kode aplikasi: halaman yang dilihat pengguna, aturan absensi, dan akses database | Saat menambah atau memperbaiki fitur |
 | `drizzle/` | Satu folder per perubahan struktur database, misalnya `20261206170858_lampiran_izin/`. Isinya `migration.sql` (perintah SQL yang dijalankan) dan `snapshot.json` (gambaran struktur sesudahnya) | Dibuat otomatis oleh `bun run db:generate`. Dibaca untuk memeriksa perubahan sebelum commit. Folder yang sudah dijalankan jangan diubah |
 | `e2e/` | Tes end-to-end (Playwright). Satu file per kelompok fitur, bernomor sesuai urutan pembuatan, misalnya `11-attendance.spec.ts` untuk absensi. `mobile.spec.ts` menguji tampilan HP | Saat menambah fitur, tambahkan tesnya di sini |
-| `scripts/` | Skrip yang dijalankan lewat `bun run`: `seed.ts` (data contoh), `reset-db.ts` (membuat ulang database), `baseline-db.ts`, `check-schema.ts` (mencocokkan skema dengan database), `backup-db.sh` (backup), `tunnel-url.sh` (alamat tunnel aplikasi di Docker), dan `ukur.ts` (mengukur kecepatan dan RAM, catatan migrasi) | Saat mengubah data contoh atau cara backup |
+| `scripts/` | Skrip yang dijalankan lewat `bun run`: `seed.ts` (data contoh), `create-developer.ts` (akun panel Developer), `reset-db.ts` (membuat ulang database), `baseline-db.ts`, `check-schema.ts` (mencocokkan skema dengan database), `backup-db.sh` (backup), `tunnel-url.sh` (alamat tunnel aplikasi di Docker), dan `ukur.ts` (mengukur kecepatan dan RAM, catatan migrasi) | Saat mengubah data contoh atau cara backup |
 | `static/` | Ikon aplikasi, favicon, dan `manifest.webmanifest` (supaya aplikasi bisa dipasang di layar utama HP) | Saat mengganti ikon atau nama aplikasi di HP |
 | `docs/` | Dokumen proyek. Daftar isinya ada di [`README.md`](README.md) | Saat mencari rencana, keputusan, panduan uji, atau aturan kerja programmer (`6-catatan-programmer.md`) |
 
@@ -34,7 +34,7 @@ Beberapa folder lain muncul sendiri saat aplikasi dipasang atau dijalankan. Fold
 src/
 ├── routes/          halaman aplikasi
 ├── lib/             kode bersama yang dipakai banyak halaman
-├── hooks.server.ts  dijalankan di setiap permintaan: membaca login, mengarahkan ke /login
+├── hooks.server.ts  dijalankan di setiap permintaan: mencatat waktu dan error, membaca login, mengarahkan ke /login
 ├── app.html         kerangka HTML semua halaman
 ├── app.css          gaya dasar (Tailwind CSS)
 └── app.d.ts         tipe data bersama untuk TypeScript
@@ -53,6 +53,8 @@ Nama folder sama dengan alamat halaman. Contoh: `src/routes/admin/kelas/` adalah
 | `siswa/` | Siswa | Beranda, `absen/` (scan QR dan GPS), `izin/`, `riwayat/` |
 | `orang-tua/` | Orang tua | Riwayat kehadiran anak |
 | `bk/` | Guru BK | `rekap/`, `siswa/` (siswa perlu perhatian), `catatan/` |
+| `dev/` | Developer | Panel pemantauan (D-32): ringkasan, `aktivitas/` (dari audit log), `error/` (dicari dengan kode kejadian) |
+| `healthz/` | Docker | Menjawab "ok" jika aplikasi dan database hidup. Terbuka tanpa login |
 | `lampiran/[id]/` | Yang berhak | Membuka file lampiran surat izin, dengan pemeriksaan hak akses |
 
 Arti nama file di dalam setiap folder halaman:
@@ -100,6 +102,7 @@ Diimpor dengan awalan `#lib/`, misalnya `#lib/server/db.js`.
 | `leave-review.ts`, `leave-concern.ts`, `dispensation.ts`, `internship.ts`, `homeroom.ts`, `leave-lock.ts` | Konfirmasi izin, catatan "izin tidak jelas" dari guru mapel, dispensasi, catatan PKL (D-27), pemeriksaan wali kelas dan guru pengajar kelas, dan penyimpanan izin satu siswa yang dibuat bergiliran |
 | `attachments.ts` | Menyimpan, membuka, dan menghapus lampiran surat izin |
 | `audit.ts` | Mencatat siapa melakukan apa ke audit log |
+| `observability/` | Pencatatan untuk panel Developer: setiap permintaan dan error (`observe.ts`), kode kejadian (`request-context.ts`), angka per halaman (`request-stats.ts`), daftar error (`error-log.ts`), membuang data pribadi dari error (`safe-error.ts`), dan aturan menampilkan audit log (`activity.ts`) |
 | `settings.ts`, `config.ts` | Pengaturan dari menu **Pengaturan** dan dari `.env` |
 | `school-time.ts`, `semester-context.ts` | Waktu server dan semester berjalan |
 | `flash.ts`, `logger.ts`, `params.ts`, `user-name.ts` | Pesan setelah form disimpan, log server, dan alat bantu kecil |

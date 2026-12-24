@@ -3,6 +3,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { logger } from "./logger.js";
+import { requestContext } from "./observability/request-context.js";
 import { relations } from "./relations.js";
 
 // Di development, Vite memuat ulang modul setiap kali file berubah. Kumpulan koneksi (pool) disimpan di
@@ -14,7 +15,11 @@ function createPool() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   // Koneksi yang sedang menganggur bisa putus, misalnya saat container PostgreSQL di-restart.
   // Tanpa penangan ini, Node.js menghentikan seluruh aplikasi.
-  pool.on("error", (error) => logger.error({ err: error }, "Koneksi database yang menganggur terputus"));
+  // `exit`: koneksi mengingat permintaan yang pertama kali membukanya, padahal putusnya tidak terkait permintaan itu.
+  // Tanpa ini, log-nya memakai kode kejadian yang salah.
+  pool.on("error", (error) =>
+    requestContext.exit(() => logger.error({ err: error }, "Koneksi database yang menganggur terputus")),
+  );
   return pool;
 }
 

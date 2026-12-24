@@ -21,7 +21,9 @@ export async function setUserActive(admin: CurrentUser, userId: number, formData
   const active = formData.get("active") === "true";
   const user = await db.query.users.findFirst({ where: { id: userId }, columns: { id: true, role: true, username: true } });
   if (!user) return fail(404, { message: "Akun tidak ditemukan." } satisfies FormState);
-  if (user.role === "ADMIN") return fail(400, { message: "Akun admin tidak bisa diubah dari halaman ini." } satisfies FormState);
+  if (user.role === "ADMIN" || user.role === "DEVELOPER") {
+    return fail(400, { message: "Akun admin dan developer tidak bisa diubah dari halaman ini." } satisfies FormState);
+  }
 
   await db.update(users).set({ isActive: active }).where(eq(users.id, userId));
   // Akun yang dinonaktifkan keluar dari semua perangkat. Saat diaktifkan lagi, pemiliknya harus login ulang.

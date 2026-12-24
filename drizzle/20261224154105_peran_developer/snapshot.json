@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b3a35e95-480f-4d52-a4ef-3e02d54d785b",
+  "prevIds": [
+    "1ad29c7f-9f32-4d9a-b6db-467aa5641181"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "Role"
+      ],
+      "writes": [
+        "s|enum|public.Role"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"Role\"]",
+      "set": {
+        "values": [
+          "ADMIN",
+          "TEACHER",
+          "STUDENT",
+          "PARENT",
+          "COUNSELOR",
+          "DEVELOPER"
+        ]
+      }
+    }
+  ]
+}

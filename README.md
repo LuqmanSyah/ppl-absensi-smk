@@ -14,6 +14,7 @@ Rencana, pekerjaan, keputusan, aturan absensi, dan panduan uji ada di folder [`d
 | Guru BK | Melihat kehadiran semua kelas, siswa perlu perhatian, dan catatan tindak lanjut |
 | Siswa | Absen masuk dan selesai dengan scan QR + GPS, mengajukan izin/sakit, melihat riwayat |
 | Orang Tua | Memantau riwayat kehadiran anak |
+| Developer | Memantau kondisi aplikasi, error, dan aktivitas pengguna di `/dev`. Tidak bisa membuka data sekolah |
 
 ## Teknologi
 
@@ -97,6 +98,14 @@ Akun hasil seed, password semua akun `password123` (**hanya untuk development**)
 | Orang Tua | `ortu1`, `ortu2` |
 | Siswa | `2024001` sampai `2024006` |
 
+**Akun Developer (opsional)** untuk panel pemantauan di `/dev` tidak ikut seed. Isi `DEVELOPER_PASSWORD` di `.env` (minimal 12 karakter), lalu:
+
+```bash
+bun run db:developer
+```
+
+Masuk dengan username `developer`. Di Docker, akunnya dibuat otomatis saat `docker compose up` jika variabel itu terisi. Lupa password: ganti nilainya di `.env`, lalu `bun run db:developer --reset`.
+
 ### 6. Jalankan aplikasi
 
 **Development**, buka [http://localhost:5173](http://localhost:5173):
@@ -142,6 +151,7 @@ PORT=3000 ORIGIN=http://localhost:3000 bun run start
 | `bun run test:e2e` | Tes end-to-end Playwright |
 | `bun run db:migrate` | Menjalankan migrasi yang belum dijalankan |
 | `bun run db:seed` | Mengisi data contoh. Aman dijalankan ulang |
+| `bun run db:developer` | Membuat akun panel Developer dari `DEVELOPER_PASSWORD`. Dengan `--reset`, password-nya disamakan lagi dengan `.env` |
 | `bun run db:seed:demo` | Menambah data demo dalam jumlah besar setelah `db:seed`: 12 guru, 10 kelas berisi 24 siswa, jadwal seminggu, riwayat absen 4 minggu, izin, dan catatan BK. Hanya sekali; untuk mengulang, `db:reset` dulu |
 | `bun run db:reset` | Membuat ulang database dari nol. **Semua data hilang** |
 | `bun run db:generate` | Membuat migrasi dari perubahan `schema.ts` |
@@ -199,6 +209,7 @@ Skrip backup butuh bash: di Windows jalankan lewat Git Bash atau WSL. Atur `BACK
 | Upload lampiran atau impor siswa menampilkan halaman error | Tambahkan `BODY_SIZE_LIMIT=3M` di `.env` (hanya untuk `bun run start`) |
 | `bun: command not found` | Pasang Bun dari [bun.sh](https://bun.sh/), lalu buka terminal baru |
 | `bun run test:e2e` menolak versi Node.js | Playwright masih memakai Node.js: pasang Node.js 22.17 ke atas |
+| Pengguna melihat "Terjadi kesalahan" dengan kode kejadian | Cari kodenya di `/dev/error`, atau di log: `docker compose logs app \| grep <kode>` |
 | Alamat tunnel tidak bisa dibuka | `docker compose ps` untuk melihat container yang mati, lalu `docker compose logs app` atau `docker compose logs tunnel` |
 | `db:check-schema` menyebut skema berbeda | Jalankan `bun run db:generate` lalu `bun run db:migrate` |
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Layout Admin/TU dan Guru BK: sidebar di layar lebar. Di HP, menu admin yang panjang dibuka dari tombol Menu
+  // Layout Admin/TU, Guru BK, dan Developer: sidebar di layar lebar. Di HP, menu admin yang panjang dibuka dari tombol Menu
   // (laci dari kiri, isinya sama dengan sidebar). Menu Guru BK yang pendek tetap tampil sebagai deretan tombol.
   import type { Snippet } from "svelte";
   import { Dialog } from "bits-ui";

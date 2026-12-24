@@ -21,6 +21,11 @@
   {:else}
     <h1 class="text-2xl font-bold">Terjadi kesalahan</h1>
     <p class="max-w-sm text-sm text-muted-foreground">Coba muat ulang halaman. Jika masih terjadi, hubungi Admin TU.</p>
+    {#if page.error?.requestId}
+      <p class="text-sm text-muted-foreground">
+        Kode kejadian: <span class="font-mono font-semibold text-foreground select-all">{page.error.requestId}</span>
+      </p>
+    {/if}
   {/if}
   <a href="/" class={buttonVariants({ class: "mt-2" })}>Kembali ke beranda</a>
 </main>

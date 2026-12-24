@@ -4,7 +4,7 @@ Semua keputusan proyek ada di sini, termasuk yang masih menunggu. Sebelumnya kep
 
 **Cara membaca.** Bagian 1 berisi hal yang perlu dibahas di rapat tim berikutnya. Sejak 11 Desember 2026 isinya hanya hal yang mengubah lingkup, butuh biaya atau pihak luar (dosen, sekolah, hosting), atau berisiko. Hal teknis dan tampilan langsung diputuskan pembuat perubahannya, lalu dicatat di bagian 3 (D-22). Bagian 2 berisi pertanyaan untuk sekolah. Bagian 3 berisi keputusan yang sudah berlaku.
 
-**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-28). Kode lama tidak diubah, karena dipakai di komentar kode program.
+**Aturan.** Keputusan baru ditulis di sini dengan kode `D-` berikutnya (sekarang sampai D-32). Kode lama tidak diubah, karena dipakai di komentar kode program.
 
 ## 1. Menunggu Keputusan Tim
 
@@ -182,3 +182,9 @@ Tujuannya supaya aplikasi tetap lancar di laptop dan server berspek rendah, dan 
 | Kode | Keputusan | Catatan |
 |---|---|---|
 | D-31 | **Riwayat kehadiran dibagi per halaman, terbaru di atas.** Riwayat per pelajaran dikelompokkan per hari (judul "Jumat, 18 Desember 2026"), 5 hari per halaman. Absen harian, kegiatan sekolah, dan daftar izin 10 baris per halaman. Riwayat Sesi guru 10 sesi per halaman. Tombolnya **Lebih baru** dan **Lebih lama**, dengan tulisan "Halaman 1 dari N". Halaman kembali ke 1 setiap kali periode diganti | Dari permintaan pemilik repo: sebelumnya semua riwayat satu periode tampil sekaligus, jadi halaman harus digulir jauh ke bawah, terutama di HP. Ringkasan di atas tetap menghitung seluruh periode. Usulan yang tidak dipilih: riwayat disembunyikan sampai pengguna memilih tanggal, karena orang tua dan siswa biasanya ingin langsung melihat hari-hari terakhir tanpa langkah tambahan. Lima hari dipilih karena sama dengan seminggu sekolah. Pembagian dilakukan di browser (`PagedList`), karena ringkasan tetap butuh semua data periode itu |
+
+### 3.12 Panel Developer (diputuskan pemilik repo, 24 Desember 2026)
+
+| Kode | Keputusan | Catatan |
+|---|---|---|
+| D-32 | **Ada peran Developer dengan panel pemantauan di `/dev`**, sebagai latihan *observability*. Isinya kondisi server dan database, halaman paling lambat, error terbaru, dan aktivitas pengguna dari audit log. Panel hanya untuk dibaca, dan Developer tidak bisa membuka halaman peran lain. Dikerjakan di branch sendiri dan digabung ke `main` setelah demo, jadi lingkup demo (D-21) tidak berubah | Akunnya **tidak ikut seed**, karena akun seed memakai `password123` sedangkan aplikasi bisa dibuka dari internet lewat tunnel. Password diambil dari `DEVELOPER_PASSWORD` di `.env`. Data pribadi tidak ditampilkan: alasan izin, isi catatan BK, koordinat, nilai lama dan baru data siswa, dan username yang salah ketik (bisa jadi password). Angka dan daftar error disimpan di RAM, jadi kosong lagi setelah aplikasi dinyalakan ulang; catatan lamanya ada di log server. Usulan yang tidak dipilih: Admin TU diberi menu ini, karena isinya teknis dan tidak dibutuhkan sekolah |

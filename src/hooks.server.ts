@@ -2,11 +2,12 @@
 // pengguna dibaca sekali dari cookie sesi, lalu aturan pengalihan halaman diterapkan.
 // Setiap `load` dan action tetap memanggil requireRole sendiri (aturan 1 di docs/6-catatan-programmer.md).
 import { error, redirect } from "@sveltejs/kit";
-import type { Handle, ServerInit } from "@sveltejs/kit/hooks";
+import { sequence, type Handle, type ServerInit } from "@sveltejs/kit/hooks";
 import { pathRedirect } from "#lib/server/access.js";
 import { scheduleAttachmentCleanup } from "#lib/server/attachments.js";
 import { loadCurrentUser } from "#lib/server/auth.js";
 import { SESSION_COOKIE } from "#lib/server/jwt.js";
+import { observeError, observeRequest } from "#lib/server/observability/observe.js";
 
 // Contoh: node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2
 const LATIN_FONT = /-latin-wght-normal\.woff2$/;
@@ -16,7 +17,7 @@ export const init: ServerInit = () => {
   scheduleAttachmentCleanup();
 };
 
-export const handle: Handle = async ({ event, resolve }) => {
+const authenticate: Handle = async ({ event, resolve }) => {
   // Karakter null di alamat (`%00`) ditolak PostgreSQL dan membuat halaman error 500, misalnya di kolom pencarian.
   // Isian form dibersihkan di skema zod (removeInvisible di #lib/validation/common.ts).
   if (event.url.href.includes("%00")) error(400, "Alamat halaman tidak valid.");
@@ -44,3 +45,8 @@ export const handle: Handle = async ({ event, resolve }) => {
   }
   return response;
 };
+
+/** Pencatatan dipasang paling luar, supaya permintaan yang dialihkan atau gagal di `authenticate` ikut tercatat. */
+export const handle = sequence(observeRequest, authenticate);
+
+export const handleError = observeError;

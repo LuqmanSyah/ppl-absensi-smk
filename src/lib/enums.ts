@@ -8,8 +8,8 @@ function defineEnum<const T extends readonly [string, ...string[]]>(values: T) {
   return Object.freeze(Object.fromEntries(values.map((v) => [v, v]))) as { readonly [K in T[number]]: K };
 }
 
-export const ROLE_VALUES = ["ADMIN", "TEACHER", "STUDENT", "PARENT", "COUNSELOR"] as const;
-/** Peran pengguna. COUNSELOR = Guru BK. */
+export const ROLE_VALUES = ["ADMIN", "TEACHER", "STUDENT", "PARENT", "COUNSELOR", "DEVELOPER"] as const;
+/** Peran pengguna. COUNSELOR = Guru BK. DEVELOPER = pemantau aplikasi, tanpa akses data sekolah (D-32). */
 export const Role = defineEnum(ROLE_VALUES);
 export type Role = (typeof ROLE_VALUES)[number];
 

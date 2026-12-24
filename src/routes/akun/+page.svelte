@@ -28,7 +28,7 @@
         </div>
       {/each}
     </dl>
-    {#if user.role !== "ADMIN"}
+    {#if user.role !== "ADMIN" && user.role !== "DEVELOPER"}
       <p class="text-sm text-muted-foreground">Ada data yang salah? Hubungi Admin TU untuk memperbaikinya.</p>
     {/if}
   </section>

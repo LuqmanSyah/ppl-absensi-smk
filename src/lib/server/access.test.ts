@@ -8,7 +8,7 @@ const newStudent = { role: "STUDENT", mustChangePassword: true } as const;
 
 describe("pathRedirect (pengganti proxy.ts)", () => {
   test("tanpa login: halaman terlindungi ke /login (A-01/A-02)", () => {
-    for (const path of ["/", "/admin", "/admin/siswa", "/guru", "/siswa", "/orang-tua", "/bk", "/akun"]) {
+    for (const path of ["/", "/admin", "/admin/siswa", "/guru", "/siswa", "/orang-tua", "/bk", "/dev", "/dev/error", "/akun"]) {
       assert.equal(pathRedirect(path, null), "/login", path);
     }
   });
@@ -20,6 +20,7 @@ describe("pathRedirect (pengganti proxy.ts)", () => {
   test("peran lain ke berandanya sendiri (A-03..05)", () => {
     assert.equal(pathRedirect("/admin/siswa/baru", student), "/siswa");
     assert.equal(pathRedirect("/guru", admin), "/admin");
+    assert.equal(pathRedirect("/dev/aktivitas", admin), "/admin");
   });
   test("awalan yang mirip bukan halaman peran", () => assert.equal(pathRedirect("/adminx", student), null));
   test("halaman sendiri terbuka", () => assert.equal(pathRedirect("/siswa/riwayat", student), null));

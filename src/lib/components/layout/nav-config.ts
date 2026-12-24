@@ -2,16 +2,19 @@
 // (`@lucide/svelte/icons/...`) supaya dev server tidak memuat seluruh pustaka ikon.
 import type { Component } from "svelte";
 import type { LucideProps } from "@lucide/svelte";
+import Activity from "@lucide/svelte/icons/activity";
 import BarChart3 from "@lucide/svelte/icons/bar-chart-3";
 import BookOpen from "@lucide/svelte/icons/book-open";
 import BookOpenCheck from "@lucide/svelte/icons/book-open-check";
 import Briefcase from "@lucide/svelte/icons/briefcase";
+import Bug from "@lucide/svelte/icons/bug";
 import CalendarCheck from "@lucide/svelte/icons/calendar-check";
 import CalendarClock from "@lucide/svelte/icons/calendar-clock";
 import CalendarDays from "@lucide/svelte/icons/calendar-days";
 import CalendarRange from "@lucide/svelte/icons/calendar-range";
 import ClipboardList from "@lucide/svelte/icons/clipboard-list";
 import FileText from "@lucide/svelte/icons/file-text";
+import Gauge from "@lucide/svelte/icons/gauge";
 import GraduationCap from "@lucide/svelte/icons/graduation-cap";
 import HeartHandshake from "@lucide/svelte/icons/heart-handshake";
 import History from "@lucide/svelte/icons/history";
@@ -79,6 +82,11 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
     { href: "/bk", label: "Perlu Perhatian", icon: ShieldAlert },
     { href: "/bk/rekap", label: "Rekap Kelas", icon: BarChart3 },
     { href: "/bk/catatan", label: "Catatan BK", icon: UserRoundCheck },
+  ],
+  DEVELOPER: [
+    { href: "/dev", label: "Ringkasan", icon: Gauge },
+    { href: "/dev/aktivitas", label: "Aktivitas", icon: Activity },
+    { href: "/dev/error", label: "Error", icon: Bug },
   ],
 };
 

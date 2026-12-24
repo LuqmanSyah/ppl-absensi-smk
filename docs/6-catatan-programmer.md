@@ -39,6 +39,7 @@ Setiap baris berisi jebakannya, akibatnya jika terlewat, dan cara menanganinya.
 | Daftar `{#each}` tanpa kunci | Isian di baris yang salah setelah daftar berubah | `{#each rows as row (row.id)}` |
 | `bind:ref` (atau prop lain yang ditulis `$bindable(nilaiBawaan)`, seperti `ref` di komponen `ui/`) diikat ke variabel yang awalnya `undefined` | Halaman error 500 (`props_invalid_value`) | Beri nilai awal: `let input = $state<HTMLInputElement \| null>(null)` |
 | Snippet ditulis di dalam isi komponen lain | `bun run check` gagal: snippet itu dianggap props komponen tersebut | Tulis isinya langsung, atau letakkan snippet di luar komponen |
+| Error saat memuat data halaman lewat perpindahan halaman biasa (`__data.json`) berstatus HTTP 200, karena error-nya ada di dalam JSON | Error tidak terhitung jika hanya melihat status jawaban | `handleError` menandai `locals.failed`, dan pencatat permintaan membacanya (`observability/observe.ts`) |
 | Library browser (`html5-qrcode`, kamera, GPS) ikut jalan di server saat render | Error saat halaman dibuka | Import dinamis di dalam `onMount` |
 | Komponen mengimpor kode yang membaca `process.env`, misalnya pengaturan zona waktu sekolah | Halaman rusak di browser, karena `process` hanya ada di server | Simpan kode itu di `#lib/server/`, supaya build gagal jika terbawa ke browser. Teks yang membutuhkannya disusun di `load` |
 | `<title>` di `<svelte:head>` tidak dikembalikan saat pindah halaman | Judul tab masih "Masuk" setelah login | Judul diisi lewat `load` (`{ title: "Masuk" }`) dan disusun di `routes/+layout.svelte` |
@@ -88,6 +89,8 @@ Setiap baris berisi jebakannya, akibatnya jika terlewat, dan cara menanganinya.
 | Tanggal JavaScript dimasukkan langsung ke `` sql`...` `` | Tersimpan atau dibandingkan dengan jam lokal: bergeser 7 jam di WIB, tanpa error | Bandingkan lewat operator kolom, misalnya `gt(auditLogs.createdAt, tanggal)`, yang mengirim waktu UTC. Atau kirim `tanggal.toISOString()` |
 | Koordinat bawaan Drizzle berupa teks | Hitungan jarak GPS salah | `numeric` mode `number` |
 | Error database dibungkus `DrizzleQueryError`. Kodenya kode PostgreSQL, misalnya `23505` (data dobel) dan `23P01` (EXCLUDE) | Pesan "data sudah ada" berubah menjadi halaman error | `db-errors.ts`, yang juga memeriksa `error.cause` |
+| Pesan `DrizzleQueryError` berisi semua nilai query (`params: ...`), dan error PostgreSQL membawa isi baris di `detail` | Hash password, alasan izin, atau koordinat siswa tertulis di log | Catat error lewat `logger` (`{ err }`), yang memakai `safeError`. Jangan `console.error(error)` di kode production |
+| Koneksi database (pool) mengingat `AsyncLocalStorage` dari permintaan yang pertama kali membukanya | Log koneksi yang putus memakai kode kejadian milik permintaan lain | `requestContext.exit(...)` di penangan `pool.on("error")` (`db.ts`) |
 | Hitungan per baris dan filter "punya data terkait" | Angka atau penyaringan di daftar salah | `db.$count`, subquery, filter relasi Drizzle 1.0, atau `exists` dan `notExists` |
 | Pencarian dengan `like` | Pencarian membedakan huruf besar dan kecil | `ilike` |
 | Nilai `undefined` di `where` | Halaman error 500: "Unexpected 'undefined' in filter value" | `EmptyFilter` dari `drizzle-orm`, atau kuncinya tidak ditulis |

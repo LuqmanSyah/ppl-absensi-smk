@@ -22,3 +22,4 @@ function e2eDatabaseUrl() {
 
 export const E2E_DATABASE_URL = e2eDatabaseUrl();
 export const PASSWORD = "password123"; // password akun seed
+export const DEVELOPER_PASSWORD = "sandi-developer-e2e"; // akun `developer`, dibuat di global-setup

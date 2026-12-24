@@ -67,6 +67,7 @@ async function profileDetails(user: CurrentUser): Promise<Detail[]> {
       return [username, { label: "Anak", value: childText || "Belum terhubung" }];
     }
     case "ADMIN":
+    case "DEVELOPER":
       return [username];
   }
 }

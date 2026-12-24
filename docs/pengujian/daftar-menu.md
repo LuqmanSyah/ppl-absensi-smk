@@ -301,3 +301,24 @@ Menu ada di samping kiri: **Perlu Perhatian**, **Rekap Kelas**, dan **Catatan BK
 - [ ] Uji di HP sungguhan: kamera, GPS, dan ukuran huruf besar (`panduan-uji.md` bagian 7)
 - [ ] Cocokkan angka di dashboard, laporan, rekap, dan halaman orang tua (`panduan-uji.md` bagian 8)
 - [ ] Isi ringkasan hasil di awal salinan ini (contoh tabelnya di `panduan-uji.md` bagian 9)
+
+---
+
+## 8. Developer (login `developer`)
+
+Akun ini tidak ikut data contoh. Password-nya diisi sendiri di `DEVELOPER_PASSWORD` (lihat `README.md` di folder utama). Menu: **Ringkasan**, **Aktivitas**, dan **Error**. Semuanya hanya untuk dibaca.
+
+**Ringkasan**
+- [ ] Angka permintaan, error, login gagal, dan akun yang sedang login, beserta kondisi server dan database. Diperbarui sendiri setiap 10 detik
+- [ ] Tabel halaman paling lambat, yang p95-nya terbesar di atas
+- [ ] Lima error terbaru, bisa dibuka untuk melihat rinciannya
+
+**Aktivitas**
+- [ ] Cari username, dan pilihan **Jenis** (misalnya **Gagal atau ditolak**)
+- [ ] Salah memasukkan password → muncul sebagai `LOGIN_FAILED`. Username yang tidak terdaftar tampil sebagai "Akun tidak dikenal"
+
+**Error**
+- [ ] Cari dengan **Kode kejadian** yang tampil di halaman error pengguna
+
+**Hak akses**
+- [ ] Peran lain yang membuka `/dev` kembali ke berandanya, dan Developer yang membuka halaman peran lain kembali ke `/dev`

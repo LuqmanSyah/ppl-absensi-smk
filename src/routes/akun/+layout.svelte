@@ -9,7 +9,7 @@
 {#if data.user.mustChangePassword}
   <!-- Selama password awal belum diganti, menu disembunyikan karena halaman lain belum bisa dibuka. -->
   <MobileShell user={data.user} showNav={false}>{@render children()}</MobileShell>
-{:else if data.user.role === "ADMIN" || data.user.role === "COUNSELOR"}
+{:else if ["ADMIN", "COUNSELOR", "DEVELOPER"].includes(data.user.role)}
   <AdminShell user={data.user}>{@render children()}</AdminShell>
 {:else}
   <!-- Lebar layout guru disamakan dengan halaman guru lain, supaya menu di header tidak bergeser. -->

@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { Client } from "pg";
-import { E2E_DATABASE_URL, E2E_UPLOAD_DIR } from "./env";
+import { DEVELOPER_PASSWORD, E2E_DATABASE_URL, E2E_UPLOAD_DIR } from "./env";
 
 // Membuat ulang database absensi_e2e dari nol: migrasi (drizzle/) lalu seed (scripts/seed.ts).
 export default async function globalSetup() {
@@ -20,6 +20,7 @@ export default async function globalSetup() {
   const env = { ...process.env, DATABASE_URL: E2E_DATABASE_URL };
   execSync("bun run db:migrate", { env, stdio: "ignore" });
   execSync("bun run db:seed", { env, stdio: "ignore" });
+  execSync("bun run db:developer", { env: { ...env, DEVELOPER_PASSWORD }, stdio: "ignore" });
   // Lampiran dari tes sebelumnya tidak punya data lagi setelah database dibuat ulang.
   rmSync(E2E_UPLOAD_DIR, { recursive: true, force: true });
 }
