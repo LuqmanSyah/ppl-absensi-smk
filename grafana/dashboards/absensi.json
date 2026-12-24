@@ -580,7 +580,7 @@
       "id": 9,
       "type": "timeseries",
       "title": "Lama query database (p95)",
-      "description": "SELECT membaca data, INSERT menambah, UPDATE mengubah, DELETE menghapus. Jika halaman lambat tetapi garis ini tetap rendah, penyebabnya bukan database.",
+      "description": "SELECT membaca data, INSERT menambah, UPDATE mengubah, DELETE menghapus. Garis yang rendah belum berarti database sehat: beberapa query lambat di antara ribuan yang cepat tidak terlihat di sini. Pastikan lewat Trace yang lambat.",
       "gridPos": {
         "x": 0,
         "y": 21,
