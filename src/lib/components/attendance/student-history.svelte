@@ -1,17 +1,47 @@
 <script lang="ts">
   // Ringkasan dan riwayat kehadiran satu siswa (student-history.tsx). Dipakai orang tua, admin, wali kelas, dan
   // Guru BK. Datanya dari studentHistoryView (#lib/server/attendance/history.ts): jam dan tanggal sudah berupa teks.
+  import ChevronLeft from "@lucide/svelte/icons/chevron-left";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
+  import ClipboardList from "@lucide/svelte/icons/clipboard-list";
+  import { onMount } from "svelte";
   import { LEAVE_TYPE_LABEL, formatLeaveRange } from "#lib/attendance/labels.js";
+  import type { ReportStatus } from "#lib/attendance/report-rules.js";
   import { Badge } from "#lib/components/ui/badge/index.js";
+  import { Button } from "#lib/components/ui/button/index.js";
   import type { HistoryItem, StudentHistoryView } from "#lib/server/attendance/history.js";
+  import { selectClassName } from "#lib/styles.js";
+  import { cn } from "#lib/utils.js";
   import CalendarEventList from "./calendar-event-list.svelte";
   import LeaveAttachment from "./leave-attachment.svelte";
   import LeaveStatusBadge from "./leave-status-badge.svelte";
-  import ReportBadge from "./report-badge.svelte";
+  import ReportBadge, { REPORT_LABEL } from "./report-badge.svelte";
 
   let { report }: { report: StudentHistoryView } = $props();
 
   const WARNING_TEXT = "text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning";
+  const MOBILE_PER_PAGE = 5;
+  const DESKTOP_PER_PAGE = 10;
+  const BASE_STATUSES: ReportStatus[] = ["HADIR", "TERLAMBAT", "IZIN", "SAKIT", "DISPENSASI", "ALPA"];
+
+  type PageItem = number | "ellipsis-start" | "ellipsis-end";
+
+  let isDesktop = $state(false);
+  let selectedSubject = $state("");
+  let selectedStatus = $state("");
+  let currentPage = $state(1);
+  let listTopEl = $state<HTMLElement | null>(null);
+
+  onMount(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    isDesktop = mq.matches;
+    const handleChange = (e: MediaQueryListEvent) => {
+      isDesktop = e.matches;
+      currentPage = 1;
+    };
+    mq.addEventListener("change", handleChange);
+    return () => mq.removeEventListener("change", handleChange);
+  });
 
   const c = $derived(report.counts);
   const summary = $derived<[string, number, string][]>([
@@ -25,6 +55,67 @@
     ["Alpa", c.ALPA, "text-destructive"],
   ]);
 
+  const subjectOptions = $derived(
+    [...new Set(report.items.map((item) => item.subject))].sort((a, b) => a.localeCompare(b, "id")),
+  );
+  const statusOptions = $derived.by(() => {
+    const present = new Set(report.items.map((item) => item.status));
+    const extras: ReportStatus[] = [];
+    if (present.has("MENUNGGU")) extras.push("MENUNGGU");
+    if (present.has("BELUM")) extras.push("BELUM");
+    return [...BASE_STATUSES, ...extras];
+  });
+
+  const filteredItems = $derived(
+    report.items.filter(
+      (item) =>
+        (selectedSubject === "" || item.subject === selectedSubject) && (selectedStatus === "" || item.status === selectedStatus),
+    ),
+  );
+
+  const perPage = $derived(isDesktop ? DESKTOP_PER_PAGE : MOBILE_PER_PAGE);
+  const totalPages = $derived(Math.max(1, Math.ceil(filteredItems.length / perPage)));
+  const safePage = $derived(Math.min(currentPage, totalPages));
+
+  const startIndex = $derived((safePage - 1) * perPage);
+  const visibleItems = $derived(filteredItems.slice(startIndex, startIndex + perPage));
+  const startItem = $derived(filteredItems.length === 0 ? 0 : startIndex + 1);
+  const endItem = $derived(Math.min(startIndex + perPage, filteredItems.length));
+
+  const pageItems = $derived.by((): PageItem[] => {
+    const maxSlots = isDesktop ? 7 : 5;
+    if (totalPages <= maxSlots) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    if (!isDesktop) {
+      if (safePage <= 3) return [1, 2, 3, "ellipsis-end", totalPages];
+      if (safePage >= totalPages - 2) {
+        return [1, "ellipsis-start", totalPages - 2, totalPages - 1, totalPages];
+      }
+      return [1, "ellipsis-start", safePage, "ellipsis-end", totalPages];
+    }
+    if (safePage <= 4) return [1, 2, 3, 4, 5, "ellipsis-end", totalPages];
+    if (safePage >= totalPages - 3) {
+      return [1, "ellipsis-start", totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+    }
+    return [1, "ellipsis-start", safePage - 1, safePage, safePage + 1, "ellipsis-end", totalPages];
+  });
+
+  function goToPage(page: number) {
+    const next = Math.max(1, Math.min(page, totalPages));
+    if (next === safePage) return;
+    currentPage = next;
+    if (listTopEl && listTopEl.getBoundingClientRect().top < 64) {
+      listTopEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function resetFilters() {
+    selectedSubject = "";
+    selectedStatus = "";
+    currentPage = 1;
+  }
+
   /** "Sen, 5 Okt 2026 · Budi Santoso · masuk 07:02 · selesai 08:40". */
   const detail = (item: HistoryItem) =>
     `${item.dateText} · ${item.teacherName}${item.checkInText ? ` · masuk ${item.checkInText}` : ""}${
@@ -32,12 +123,12 @@
     }`;
 </script>
 
-{#snippet sessionList(items: HistoryItem[])}
-  <ul class="flex flex-col gap-2">
+{#snippet sessionList(items: HistoryItem[], animated = false)}
+  <ul class={cn("flex flex-col gap-2", animated && "history-page-enter")}>
     {#each items as item (item.sessionId)}
       <li class="surface flex flex-wrap items-center justify-between gap-2 p-3 text-sm">
-        <div>
-          <p class="font-semibold">{item.subject}</p>
+        <div class="min-w-0">
+          <p class="font-semibold break-words">{item.subject}</p>
           <p class="text-muted-foreground">{detail(item)}</p>
           {#if item.manualReason}<p class="text-sm text-muted-foreground">Absen manual: {item.manualReason}</p>{/if}
         </div>
@@ -95,12 +186,104 @@
     </p>
   {/if}
 
-  <section class="flex flex-col gap-2">
-    <h2 class="font-semibold">Riwayat per pelajaran</h2>
+  <section bind:this={listTopEl} class="flex scroll-mt-20 flex-col gap-3" data-testid="student-lesson-history">
+    <div class="flex flex-col gap-2.5 md:flex-row md:items-center md:justify-between">
+      <h2 class="font-semibold">Riwayat per pelajaran</h2>
+      {#if report.items.length > 0}
+        <div class="grid grid-cols-2 gap-2 md:flex md:items-center">
+          <select
+            bind:value={selectedSubject}
+            onchange={() => (currentPage = 1)}
+            aria-label="Filter mata pelajaran"
+            class={cn(selectClassName, "truncate text-sm md:w-48")}
+          >
+            <option value="">Semua Mapel</option>
+            {#each subjectOptions as subject (subject)}
+              <option value={subject}>{subject}</option>
+            {/each}
+          </select>
+          <select
+            bind:value={selectedStatus}
+            onchange={() => (currentPage = 1)}
+            aria-label="Filter status kehadiran"
+            class={cn(selectClassName, "truncate text-sm md:w-44")}
+          >
+            <option value="">Semua Status</option>
+            {#each statusOptions as status (status)}
+              <option value={status}>{REPORT_LABEL[status]}</option>
+            {/each}
+          </select>
+        </div>
+      {/if}
+    </div>
+
     {#if report.items.length === 0}
       <p class="text-sm text-muted-foreground">Belum ada sesi absensi pada periode ini.</p>
+    {:else if filteredItems.length === 0}
+      <div
+        class="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-card/50 px-6 py-8 text-center"
+      >
+        <span class="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden="true">
+          <ClipboardList class="size-5" />
+        </span>
+        <p class="text-sm font-medium text-foreground">Tidak ada riwayat pelajaran pada filter ini.</p>
+        <p class="text-sm text-muted-foreground">Coba pilih mata pelajaran atau status yang lain.</p>
+        <Button variant="outline" size="sm" class="mt-1" onclick={resetFilters}>Reset filter</Button>
+      </div>
+    {:else}
+      <p class="text-xs text-muted-foreground tabular-nums">
+        Menampilkan {startItem}–{endItem} dari {filteredItems.length} sesi
+      </p>
+
+      {#key `${safePage}-${selectedSubject}-${selectedStatus}`}
+        {@render sessionList(visibleItems, true)}
+      {/key}
+
+      {#if totalPages > 1}
+        <nav aria-label="Navigasi halaman riwayat pelajaran" class="flex items-center justify-center gap-1 pt-1">
+          <Button
+            variant="outline"
+            size="sm"
+            class="size-9 p-0"
+            disabled={safePage <= 1}
+            aria-label="Halaman sebelumnya"
+            onclick={() => goToPage(safePage - 1)}
+          >
+            <ChevronLeft class="size-4" aria-hidden="true" />
+          </Button>
+
+          {#each pageItems as item (item)}
+            {#if typeof item === "number"}
+              <Button
+                variant={item === safePage ? "default" : "outline"}
+                size="sm"
+                class="h-9 min-w-9 px-2.5 tabular-nums"
+                aria-label="Halaman {item}"
+                aria-current={item === safePage ? "page" : undefined}
+                onclick={() => goToPage(item)}
+              >
+                {item}
+              </Button>
+            {:else}
+              <span class="flex size-9 items-center justify-center text-sm text-muted-foreground select-none" aria-hidden="true">
+                ...
+              </span>
+            {/if}
+          {/each}
+
+          <Button
+            variant="outline"
+            size="sm"
+            class="size-9 p-0"
+            disabled={safePage >= totalPages}
+            aria-label="Halaman berikutnya"
+            onclick={() => goToPage(safePage + 1)}
+          >
+            <ChevronRight class="size-4" aria-hidden="true" />
+          </Button>
+        </nav>
+      {/if}
     {/if}
-    {@render sessionList(report.items)}
   </section>
 
   {#if report.eventItems.length > 0}
@@ -134,3 +317,22 @@
     </section>
   {/if}
 </div>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.history-page-enter) {
+      animation: history-fade-in 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  }
+
+  @keyframes history-fade-in {
+    from {
+      opacity: 0.35;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+</style>
