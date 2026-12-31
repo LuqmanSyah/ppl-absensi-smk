@@ -3,7 +3,7 @@
   // (dispensation-manager.tsx). Dipakai wali kelas (/guru/dispensasi) dan Admin TU (/admin/dispensasi), yang
   // sama-sama punya action `create` dan `cancel` (#lib/server/dispensation.ts).
   import { formatLeaveRange } from "#lib/attendance/labels.js";
-  import { EmptyRow } from "#lib/components/data-list/index.js";
+  import { EmptyRow, TablePagination } from "#lib/components/data-list/index.js";
   import { ActionForm, ConfirmActionButton, FieldError, TextAreaField, TextField } from "#lib/components/form/index.js";
   import { buttonVariants } from "#lib/components/ui/button/index.js";
   import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "#lib/components/ui/table/index.js";
@@ -54,54 +54,58 @@
 </script>
 
 {#snippet dispensationTable(rows: DispensationRow[], showCreator: boolean)}
-  <div class="surface overflow-x-auto">
-    <!-- Di HP setiap dispensasi menjadi kartu, supaya tombol Batalkan tidak tersembunyi di kanan. -->
-    <Table class="table-stack">
-      <TableHeader class="bg-muted/40">
-        <TableRow class="hover:bg-transparent">
-          <TableHead class="font-semibold">Siswa</TableHead>
-          <TableHead class="font-semibold">Tanggal</TableHead>
-          <TableHead class="font-semibold">{showCreator ? "Kegiatan dan pembuat" : "Kegiatan"}</TableHead>
-          <TableHead class="font-semibold">Aksi</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {#if rows.length === 0}
-          <EmptyRow colSpan={4}>Belum ada dispensasi.</EmptyRow>
-        {/if}
-        {#each rows as d (d.id)}
-          <TableRow>
-            <!-- Di HP nama dan tanggal masing-masing satu baris: rentang tanggal panjang, jadi kalau sebaris nama siswa
-                 terlipat berkali-kali. -->
-            <TableCell>
-              <span class="font-medium">{d.student.name}</span>
-              <span class="block text-sm text-muted-foreground">{d.student.nis} · {d.student.className}</span>
-            </TableCell>
-            <TableCell class="whitespace-nowrap">{formatLeaveRange(d.dateFrom, d.dateTo)}</TableCell>
-            <TableCell class="max-w-xs whitespace-normal max-md:max-w-none">
-              {d.reason}
-              <!-- Di bawah kegiatan, bukan kolom sendiri, supaya tabel di laptop tidak terlalu lebar. -->
-              {#if showCreator}
-                <span class="mt-0.5 block text-sm text-muted-foreground">Dibuat oleh {d.createdByName ?? "-"}</span>
-              {/if}
-            </TableCell>
-            <TableCell class={canCancel(d) ? "max-md:pt-1" : "max-md:hidden"}>
-              {#if canCancel(d)}
-                <ConfirmActionButton
-                  action="?/cancel"
-                  fields={{ leaveId: String(d.id) }}
-                  label="Batalkan"
-                  confirmLabel="Batalkan dispensasi ini?"
-                  variant="default"
-                  buttonClass="bg-destructive text-white shadow-destructive/20 hover:bg-destructive/90"
-                />
-              {/if}
-            </TableCell>
-          </TableRow>
-        {/each}
-      </TableBody>
-    </Table>
-  </div>
+  <TablePagination items={rows} desktopSize={15} mobileSize={10} unit="dispensasi" label="Navigasi halaman dispensasi">
+    {#snippet children(pageRows)}
+      <div class="surface overflow-x-auto">
+        <!-- Di HP setiap dispensasi menjadi kartu, supaya tombol Batalkan tidak tersembunyi di kanan. -->
+        <Table class="table-stack">
+          <TableHeader class="bg-muted/40">
+            <TableRow class="hover:bg-transparent">
+              <TableHead class="font-semibold">Siswa</TableHead>
+              <TableHead class="font-semibold">Tanggal</TableHead>
+              <TableHead class="font-semibold">{showCreator ? "Kegiatan dan pembuat" : "Kegiatan"}</TableHead>
+              <TableHead class="font-semibold">Aksi</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {#if pageRows.length === 0}
+              <EmptyRow colSpan={4}>Belum ada dispensasi.</EmptyRow>
+            {/if}
+            {#each pageRows as d (d.id)}
+              <TableRow>
+                <!-- Di HP nama dan tanggal masing-masing satu baris: rentang tanggal panjang, jadi kalau sebaris nama siswa
+                     terlipat berkali-kali. -->
+                <TableCell>
+                  <span class="font-medium">{d.student.name}</span>
+                  <span class="block text-sm text-muted-foreground">{d.student.nis} · {d.student.className}</span>
+                </TableCell>
+                <TableCell class="whitespace-nowrap">{formatLeaveRange(d.dateFrom, d.dateTo)}</TableCell>
+                <TableCell class="max-w-xs whitespace-normal max-md:max-w-none">
+                  {d.reason}
+                  <!-- Di bawah kegiatan, bukan kolom sendiri, supaya tabel di laptop tidak terlalu lebar. -->
+                  {#if showCreator}
+                    <span class="mt-0.5 block text-sm text-muted-foreground">Dibuat oleh {d.createdByName ?? "-"}</span>
+                  {/if}
+                </TableCell>
+                <TableCell class={canCancel(d) ? "max-md:pt-1" : "max-md:hidden"}>
+                  {#if canCancel(d)}
+                    <ConfirmActionButton
+                      action="?/cancel"
+                      fields={{ leaveId: String(d.id) }}
+                      label="Batalkan"
+                      confirmLabel="Batalkan dispensasi ini?"
+                      variant="default"
+                      buttonClass="bg-destructive text-white shadow-destructive/20 hover:bg-destructive/90"
+                    />
+                  {/if}
+                </TableCell>
+              </TableRow>
+            {/each}
+          </TableBody>
+        </Table>
+      </div>
+    {/snippet}
+  </TablePagination>
 {/snippet}
 
 <div class="flex flex-col gap-6">

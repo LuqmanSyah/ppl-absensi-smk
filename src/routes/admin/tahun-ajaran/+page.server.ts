@@ -1,6 +1,6 @@
 // I4-02: daftar tahun ajaran beserta kedua semesternya (MG-11), dari src/app/admin/tahun-ajaran/page.tsx.
 import { count, eq } from "drizzle-orm";
-import { pickCurrent, rangeCovers } from "#lib/academic.js";
+import { isoDate, pickCurrent, rangeCovers } from "#lib/academic.js";
 import { requireRole } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { schoolNow } from "#lib/server/school-time.js";
@@ -22,26 +22,35 @@ export const load: PageServerLoad = async ({ locals }) => {
   const today = schoolNow().date;
   const current = pickCurrent(years, today);
 
+  const statusOf = (startDate: Date, endDate: Date, active: boolean) =>
+    active ? ("ACTIVE" as const) : isoDate(startDate) > today ? ("UPCOMING" as const) : ("ENDED" as const);
+
   return {
-    years: years.map((y) => ({
-      id: y.id,
-      name: y.name,
-      startDate: y.startDate,
-      endDate: y.endDate,
-      classCount: y.classCount,
-      isCurrent: current?.id === y.id,
-      semesters: [1, 2].map((n) => {
-        const s = y.semesters.find((x) => x.number === n);
-        return s
-          ? {
-              id: s.id,
-              startDate: s.startDate,
-              endDate: s.endDate,
-              running: rangeCovers(s, today),
-              schedules: schedulesBySemester.get(s.id) ?? 0,
-            }
-          : null;
-      }),
-    })),
+    years: years.map((y) => {
+      const isCurrent = current?.id === y.id;
+      return {
+        id: y.id,
+        name: y.name,
+        startDate: y.startDate,
+        endDate: y.endDate,
+        classCount: y.classCount,
+        isCurrent,
+        status: statusOf(y.startDate, y.endDate, isCurrent),
+        semesters: [1, 2].map((n) => {
+          const s = y.semesters.find((x) => x.number === n);
+          if (!s) return null;
+          const running = rangeCovers(s, today);
+          return {
+            id: s.id,
+            number: n,
+            startDate: s.startDate,
+            endDate: s.endDate,
+            running,
+            status: statusOf(s.startDate, s.endDate, running),
+            schedules: schedulesBySemester.get(s.id) ?? 0,
+          };
+        }),
+      };
+    }),
   };
 };

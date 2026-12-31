@@ -10,7 +10,7 @@ import { schoolNow } from "#lib/server/school-time.js";
 import { STUDENT_STATUS_LABEL } from "#lib/validation/master-data.js";
 import type { PageServerLoad } from "./$types";
 
-const LIMIT = 200;
+const LIMIT = 2000;
 const STATUSES = Object.keys(STUDENT_STATUS_LABEL) as StudentStatus[];
 
 export const load: PageServerLoad = async ({ locals, url }) => {

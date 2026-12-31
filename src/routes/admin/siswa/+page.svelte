@@ -1,7 +1,7 @@
 <script lang="ts">
   import Upload from "@lucide/svelte/icons/upload";
   import { formatDay } from "#lib/academic.js";
-  import { AddButton, EditLink, EmptyRow, SearchBar } from "#lib/components/data-list/index.js";
+  import { AddButton, EditLink, EmptyRow, SearchBar, TablePagination } from "#lib/components/data-list/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { buttonVariants } from "#lib/components/ui/button/index.js";
@@ -73,58 +73,63 @@
   ]}
 />
 
-<div class="surface overflow-x-auto">
-  <Table>
-    <TableHeader>
-      <TableRow>
-        <TableHead>NIS / NISN</TableHead>
-        <TableHead>Nama</TableHead>
-        <TableHead>Kelas</TableHead>
-        <TableHead>Orang tua</TableHead>
-        <TableHead>Status</TableHead>
-        <TableHead class="text-right">Aksi</TableHead>
-      </TableRow>
-    </TableHeader>
-    <TableBody>
-      {#if data.rows.length === 0}
-        <EmptyRow colSpan={6}>
-          {#if data.filtered}
-            Tidak ada siswa yang sesuai pencarian.
-          {:else}
-            Belum ada siswa. <a href="/admin/siswa/impor" class={linkClass}>Impor satu kelas dari CSV</a> atau tambahkan satu per satu.
-          {/if}
-        </EmptyRow>
-      {/if}
-      {#each data.rows as s (s.id)}
-        <TableRow>
-          <TableCell class="tabular-nums">
-            {s.nis}
-            <span class="block text-sm text-muted-foreground">{s.nisn ?? "NISN belum diisi"}</span>
-          </TableCell>
-          <TableCell class="font-medium">{s.name}</TableCell>
-          <TableCell>
-            {#if s.className}{s.className}{:else}<span class="text-muted-foreground">-</span>{/if}
-          </TableCell>
-          <TableCell class="text-muted-foreground">{s.parentName ?? "-"}</TableCell>
-          <TableCell>
-            <div class="flex flex-wrap gap-1">
-              {#if s.status !== "AKTIF"}
-                <Badge variant="outline">{STUDENT_STATUS_LABEL[s.status]}</Badge>
-              {:else if !s.isActive}
-                <Badge variant="destructive">Akun nonaktif</Badge>
+<TablePagination items={data.rows} unit="siswa" label="Navigasi halaman data siswa">
+  {#snippet children(rows)}
+    <div class="surface overflow-x-auto">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>NIS / NISN</TableHead>
+            <TableHead>Nama</TableHead>
+            <TableHead>Kelas</TableHead>
+            <TableHead>Orang tua</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead class="text-right">Aksi</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {#if rows.length === 0}
+            <EmptyRow colSpan={6}>
+              {#if data.filtered}
+                Tidak ada siswa yang sesuai pencarian.
               {:else}
-                <Badge variant="success">Aktif</Badge>
+                Belum ada siswa. <a href="/admin/siswa/impor" class={linkClass}>Impor satu kelas dari CSV</a> atau tambahkan satu per
+                satu.
               {/if}
-              <!-- Siswa yang belum pernah login dengan password awal = NIS (PU-14). -->
-              {#if s.isActive && s.mustChangePassword}<Badge variant="warning">Password awal</Badge>{/if}
-            </div>
-          </TableCell>
-          <TableCell class="text-right"><EditLink href="/admin/siswa/{s.id}" /></TableCell>
-        </TableRow>
-      {/each}
-    </TableBody>
-  </Table>
-</div>
+            </EmptyRow>
+          {/if}
+          {#each rows as s (s.id)}
+            <TableRow>
+              <TableCell class="tabular-nums">
+                {s.nis}
+                <span class="block text-sm text-muted-foreground">{s.nisn ?? "NISN belum diisi"}</span>
+              </TableCell>
+              <TableCell class="font-medium">{s.name}</TableCell>
+              <TableCell>
+                {#if s.className}{s.className}{:else}<span class="text-muted-foreground">-</span>{/if}
+              </TableCell>
+              <TableCell class="text-muted-foreground">{s.parentName ?? "-"}</TableCell>
+              <TableCell>
+                <div class="flex flex-wrap gap-1">
+                  {#if s.status !== "AKTIF"}
+                    <Badge variant="outline">{STUDENT_STATUS_LABEL[s.status]}</Badge>
+                  {:else if !s.isActive}
+                    <Badge variant="destructive">Akun nonaktif</Badge>
+                  {:else}
+                    <Badge variant="success">Aktif</Badge>
+                  {/if}
+                  <!-- Siswa yang belum pernah login dengan password awal = NIS (PU-14). -->
+                  {#if s.isActive && s.mustChangePassword}<Badge variant="warning">Password awal</Badge>{/if}
+                </div>
+              </TableCell>
+              <TableCell class="text-right"><EditLink href="/admin/siswa/{s.id}" /></TableCell>
+            </TableRow>
+          {/each}
+        </TableBody>
+      </Table>
+    </div>
+  {/snippet}
+</TablePagination>
 {#if data.total > data.limit}
   <p class="mt-3 text-sm text-muted-foreground">
     Menampilkan {data.limit} dari {data.total} siswa. Persempit dengan pencarian atau filter kelas.

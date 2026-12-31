@@ -6,3 +6,4 @@ export { default as EmptyRow } from "./empty-row.svelte";
 export { default as PagedList } from "./paged-list.svelte";
 export { default as SearchBar, type SearchFilter } from "./search-bar.svelte";
 export { default as StatusBadge } from "./status-badge.svelte";
+export { default as TablePagination } from "./table-pagination.svelte";

@@ -1,7 +1,7 @@
 <script lang="ts">
   import Copy from "@lucide/svelte/icons/copy";
   import { formatDayRange } from "#lib/academic.js";
-  import { AddButton, EditLink, EmptyRow } from "#lib/components/data-list/index.js";
+  import { AddButton, EditLink, EmptyRow, TablePagination } from "#lib/components/data-list/index.js";
   import PageHeader from "#lib/components/page-header.svelte";
   import { Badge } from "#lib/components/ui/badge/index.js";
   import { buttonVariants } from "#lib/components/ui/button/index.js";
@@ -67,54 +67,58 @@
     </select>
     <button type="submit" class={buttonVariants({ variant: "outline" })}>Terapkan</button>
   </form>
-  <div class="surface overflow-x-auto">
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Hari</TableHead>
-          <TableHead>Jam</TableHead>
-          <TableHead>Kelas</TableHead>
-          <TableHead>Mata pelajaran</TableHead>
-          <TableHead>Guru</TableHead>
-          <TableHead class="text-right">Aksi</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {#if data.schedules.length === 0}
-          <EmptyRow colSpan={6}>
-            {#if data.selectedClass && !data.teacherFilter}
-              {data.selectedClass.name} belum punya jadwal di {semester.label}.
-              <a href={addHref} class="font-medium text-primary underline underline-offset-4">Tambah jadwal</a>
-            {:else if data.teacherName && !data.selectedClass}
-              {`${data.teacherName} belum punya jadwal di ${semester.label}.`}
-            {:else if filtered}
-              Tidak ada jadwal yang sesuai filter.
-            {:else}
-              Belum ada jadwal untuk {semester.label}.
-              <a href={addHref} class="font-medium text-primary underline underline-offset-4">Tambah jadwal</a>
-              atau
-              <a href="/admin/jadwal/salin?ke={semester.id}" class="font-medium text-primary underline underline-offset-4">
-                salin dari semester lain
-              </a>.
+  <TablePagination items={data.schedules} unit="jadwal" label="Navigasi halaman jadwal pelajaran">
+    {#snippet children(schedules)}
+      <div class="surface overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Hari</TableHead>
+              <TableHead>Jam</TableHead>
+              <TableHead>Kelas</TableHead>
+              <TableHead>Mata pelajaran</TableHead>
+              <TableHead>Guru</TableHead>
+              <TableHead class="text-right">Aksi</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {#if schedules.length === 0}
+              <EmptyRow colSpan={6}>
+                {#if data.selectedClass && !data.teacherFilter}
+                  {data.selectedClass.name} belum punya jadwal di {semester.label}.
+                  <a href={addHref} class="font-medium text-primary underline underline-offset-4">Tambah jadwal</a>
+                {:else if data.teacherName && !data.selectedClass}
+                  {`${data.teacherName} belum punya jadwal di ${semester.label}.`}
+                {:else if filtered}
+                  Tidak ada jadwal yang sesuai filter.
+                {:else}
+                  Belum ada jadwal untuk {semester.label}.
+                  <a href={addHref} class="font-medium text-primary underline underline-offset-4">Tambah jadwal</a>
+                  atau
+                  <a href="/admin/jadwal/salin?ke={semester.id}" class="font-medium text-primary underline underline-offset-4">
+                    salin dari semester lain
+                  </a>.
+                {/if}
+              </EmptyRow>
             {/if}
-          </EmptyRow>
-        {/if}
-        {#each data.schedules as s (s.id)}
-          <TableRow class={s.isActive ? undefined : "text-muted-foreground"}>
-            <TableCell>{DAY_LABELS[s.day]}</TableCell>
-            <TableCell class="tabular-nums">{dateToTime(s.startTime)}-{dateToTime(s.endTime)}</TableCell>
-            <TableCell>{s.class.name}</TableCell>
-            <TableCell class="font-medium">
-              <span class="flex flex-wrap items-center gap-2">
-                {s.subject.name}
-                {#if !s.isActive}<Badge variant="outline">Nonaktif</Badge>{/if}
-              </span>
-            </TableCell>
-            <TableCell class="text-muted-foreground">{s.teacher.name}</TableCell>
-            <TableCell class="text-right"><EditLink href="/admin/jadwal/{s.id}" /></TableCell>
-          </TableRow>
-        {/each}
-      </TableBody>
-    </Table>
-  </div>
+            {#each schedules as s (s.id)}
+              <TableRow class={s.isActive ? undefined : "text-muted-foreground"}>
+                <TableCell>{DAY_LABELS[s.day]}</TableCell>
+                <TableCell class="tabular-nums">{dateToTime(s.startTime)}-{dateToTime(s.endTime)}</TableCell>
+                <TableCell>{s.class.name}</TableCell>
+                <TableCell class="font-medium">
+                  <span class="flex flex-wrap items-center gap-2">
+                    {s.subject.name}
+                    {#if !s.isActive}<Badge variant="outline">Nonaktif</Badge>{/if}
+                  </span>
+                </TableCell>
+                <TableCell class="text-muted-foreground">{s.teacher.name}</TableCell>
+                <TableCell class="text-right"><EditLink href="/admin/jadwal/{s.id}" /></TableCell>
+              </TableRow>
+            {/each}
+          </TableBody>
+        </Table>
+      </div>
+    {/snippet}
+  </TablePagination>
 {/if}
