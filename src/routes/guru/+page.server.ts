@@ -3,7 +3,7 @@
 // Semua teks jam dan keputusan "boleh dibuka atau tidak" dihitung di server dengan waktu server (NFR-03).
 import { randomBytes } from "node:crypto";
 import { fail, redirect } from "@sveltejs/kit";
-import { and, eq, exists, inArray } from "drizzle-orm";
+import { and, count, eq, exists, inArray } from "drizzle-orm";
 import { dbDate, formatDay, formatDayRange, isoDate, rangeCovers, semesterLabel } from "#lib/academic.js";
 import { holidayFor, isSessionOpen, planSessionOpen, sessionWindow, type SessionWindow } from "#lib/attendance/rules.js";
 import { classLabel } from "#lib/attendance/source.js";
@@ -18,7 +18,7 @@ import { db } from "#lib/server/db.js";
 import { isUniqueViolation } from "#lib/server/db-errors.js";
 import { requireTeacher } from "#lib/server/homeroom.js";
 import { enrollmentCoversSql, getCurrentSemester } from "#lib/server/queries/academic.js";
-import { attendanceSessions, classEnrollments, leaveRequests } from "#lib/server/schema.js";
+import { attendance, attendanceSessions, classEnrollments, leaveRequests } from "#lib/server/schema.js";
 import { schoolNow } from "#lib/server/school-time.js";
 import { formatDate, hhmmToMinutes, zonedToUtc } from "#lib/time.js";
 import type { Actions, PageServerLoad } from "./$types";
@@ -97,7 +97,12 @@ export const load: PageServerLoad = async ({ locals }) => {
     : [];
   const today = inSemester ? schedules.filter((s) => s.day === now.weekday) : [];
   const otherClassIds = [...new Set(today.map((s) => s.classId))].filter((id) => !homeroomIds.includes(id));
-  const [overview, otherClasses] = await Promise.all([
+  const scheduleIds = schedules.map((s) => s.id);
+  const allClassIds = [...new Set(schedules.map((s) => s.classId))];
+  const weekStart = new Date(sessionDate.getTime() - (now.weekday - 1) * 86_400_000);
+  const weekEnd = new Date(weekStart.getTime() + 6 * 86_400_000);
+
+  const [overview, otherClasses, weekSessions, classCounts] = await Promise.all([
     getTodayOverview({ teacherId }),
     otherClassIds.length
       ? db.query.classes.findMany({
@@ -106,14 +111,36 @@ export const load: PageServerLoad = async ({ locals }) => {
           with: { homeroomTeacher: { columns: { name: true } } },
         })
       : Promise.resolve([]),
+    scheduleIds.length
+      ? db.query.attendanceSessions.findMany({
+          where: { scheduleId: { in: scheduleIds }, sessionDate: { gte: weekStart, lte: weekEnd } },
+          columns: { id: true, scheduleId: true, status: true, expiresAt: true },
+          extras: { attendanceCount: (t) => db.$count(attendance, eq(attendance.sessionId, t.id)) },
+        })
+      : Promise.resolve([]),
+    allClassIds.length
+      ? db
+          .select({ classId: classEnrollments.classId, total: count() })
+          .from(classEnrollments)
+          .where(and(inArray(classEnrollments.classId, allClassIds), enrollmentCoversSql(now.date)))
+          .groupBy(classEnrollments.classId)
+      : Promise.resolve([]),
   ]);
   const statsBySession = new Map(overview.sessions.map((s) => [s.id, s]));
   const homeroomName = new Map(otherClasses.flatMap((c) => (c.homeroomTeacher ? [[c.id, c.homeroomTeacher.name] as const] : [])));
+  const weekSessionBySchedule = new Map(weekSessions.flatMap((s) => (s.scheduleId ? [[s.scheduleId, s] as const] : [])));
+  const studentCountByClass = new Map(classCounts.map((c) => [c.classId, c.total]));
   const classesOf = (e: { classes: { class: { name: string } }[] }) =>
     classLabel(e.classes.length ? e.classes.map((c) => c.class) : null);
 
+  const homeroomNames = homeroomClasses.map((c) => c.name);
+  const subjectNames = [...new Set(schedules.map((s) => s.subject.name))];
+
   return {
     date: formatDate(now.now, config.timezone),
+    homeroomNames,
+    subjectNames,
+    weeklyCount: schedules.length,
     inSemester,
     todayCount: today.length,
     activeSessions: overview.totals.activeSessions,
@@ -180,13 +207,32 @@ export const load: PageServerLoad = async ({ locals }) => {
         closedText: closedText(windowFor(s.day, start, end, now), "Jam pelajaran sudah selesai."),
       };
     }),
-    weekly: schedules.map((s) => ({
-      id: s.id,
-      day: DAY_LABELS[s.day],
-      isToday: s.day === now.weekday,
-      time: `${dateToTime(s.startTime)}-${dateToTime(s.endTime)}`,
-      title: `${s.subject.name} · ${s.class.name}`,
-    })),
+    weekly: schedules.map((s) => {
+      const ws = weekSessionBySchedule.get(s.id);
+      const totalStudents = studentCountByClass.get(s.classId) ?? 0;
+      const weekStatus = ws
+        ? isSessionOpen(ws, now.now)
+          ? ("ACTIVE" as const)
+          : ("CLOSED" as const)
+        : s.day === now.weekday
+          ? ("TODAY" as const)
+          : s.day < now.weekday
+            ? ("MISSED" as const)
+            : ("UPCOMING" as const);
+      return {
+        id: s.id,
+        day: DAY_LABELS[s.day],
+        isToday: s.day === now.weekday,
+        time: `${dateToTime(s.startTime)} - ${dateToTime(s.endTime)}`,
+        subject: s.subject.name,
+        className: s.class.name,
+        title: `${s.subject.name} · ${s.class.name}`,
+        totalStudents,
+        weekStatus,
+        weekSessionId: ws?.id ?? null,
+        weekPresent: ws?.attendanceCount ?? 0,
+      };
+    }),
   };
 };
 

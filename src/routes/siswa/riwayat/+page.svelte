@@ -18,8 +18,5 @@
     </select>
     <button type="submit" class={buttonVariants({ variant: "outline" })}>Tampilkan</button>
   </form>
-  <p class="text-sm text-muted-foreground">
-    Angka dihitung per pelajaran (sesi absensi) di bulan {data.monthText}, sama dengan yang dilihat orang tua dan wali kelas.
-  </p>
   <StudentHistory report={data.history} />
 </div>

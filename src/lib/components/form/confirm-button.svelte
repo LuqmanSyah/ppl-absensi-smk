@@ -11,6 +11,7 @@
     label,
     confirmLabel,
     variant = "outline",
+    buttonClass,
   }: {
     /** Alamat action, misalnya "?/setActive". */
     action: string;
@@ -20,6 +21,8 @@
     /** Teks pertanyaan konfirmasi. Jika kosong, aksi langsung dijalankan. */
     confirmLabel?: string;
     variant?: "outline" | "destructive" | "default";
+    /** Kelas CSS tambahan untuk tombol aksi. */
+    buttonClass?: string;
   } = $props();
 
   let outcome = $state<FormState>({});
@@ -46,7 +49,7 @@
   {#if confirming || !confirmLabel}
     <div class="flex flex-wrap items-center gap-2">
       {#if confirmLabel}<span class="text-sm">{confirmLabel}</span>{/if}
-      <Button type="submit" {variant} disabled={pending}>
+      <Button type="submit" {variant} class={buttonClass} disabled={pending}>
         {pending ? "Memproses..." : confirmLabel ? "Ya, lanjutkan" : label}
       </Button>
       {#if confirmLabel}
@@ -55,7 +58,7 @@
     </div>
   {:else}
     <div>
-      <Button type="button" {variant} onclick={() => (confirming = true)}>{label}</Button>
+      <Button type="button" {variant} class={buttonClass} onclick={() => (confirming = true)}>{label}</Button>
     </div>
   {/if}
   {#if outcome.message}

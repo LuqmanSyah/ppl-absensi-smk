@@ -56,12 +56,12 @@
   <div class="surface overflow-x-auto">
     <!-- Di HP setiap dispensasi menjadi kartu, supaya tombol Batalkan tidak tersembunyi di kanan. -->
     <Table class="table-stack">
-      <TableHeader>
-        <TableRow>
-          <TableHead>Siswa</TableHead>
-          <TableHead>Tanggal</TableHead>
-          <TableHead>{showCreator ? "Kegiatan dan pembuat" : "Kegiatan"}</TableHead>
-          <TableHead>Aksi</TableHead>
+      <TableHeader class="bg-muted/40">
+        <TableRow class="hover:bg-transparent">
+          <TableHead class="font-semibold">Siswa</TableHead>
+          <TableHead class="font-semibold">Tanggal</TableHead>
+          <TableHead class="font-semibold">{showCreator ? "Kegiatan dan pembuat" : "Kegiatan"}</TableHead>
+          <TableHead class="font-semibold">Aksi</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -91,6 +91,8 @@
                   fields={{ leaveId: String(d.id) }}
                   label="Batalkan"
                   confirmLabel="Batalkan dispensasi ini?"
+                  variant="default"
+                  buttonClass="bg-destructive text-white shadow-destructive/20 hover:bg-destructive/90"
                 />
               {/if}
             </TableCell>
@@ -105,8 +107,8 @@
   {#if notHomeroomMessage}
     <p role="status" class="surface p-4 text-sm" data-testid="not-homeroom">{notHomeroomMessage}</p>
   {:else}
-    <section class="surface flex flex-col gap-4 p-4">
-      <h2 class="font-semibold">Buat dispensasi</h2>
+    <section class="surface flex flex-col gap-4 p-5">
+      <h2 class="text-base font-semibold">Buat dispensasi</h2>
       {#if !singleClass}
         <form method="get" action={basePath} class="flex flex-wrap items-end gap-2">
           <label class="flex flex-col gap-1 text-sm font-medium">
@@ -125,17 +127,22 @@
       {#if className}
         <ActionForm action="?/create" submitLabel="Simpan dispensasi" class="flex flex-col gap-4">
           <fieldset class="flex flex-col gap-2">
-            <legend class="mb-1 text-sm font-medium">Siswa kelas {className}</legend>
+            <legend class="mb-1.5 text-sm font-medium">Siswa kelas {className}</legend>
             {#if students.length === 0}
               <p class="text-sm text-muted-foreground">Tidak ada siswa aktif di kelas ini.</p>
             {/if}
-            <div class="grid gap-1 sm:grid-cols-2">
+            <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {#each students as s (s.id)}
                 <!-- min-h-11: seluruh baris mudah disentuh di HP. shrink-0: kotak centang tidak mengecil saat nama
                      siswa panjang dan terlipat. -->
-                <label class="flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted md:min-h-0">
+                <label
+                  class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border/60 bg-muted/25 px-3 py-2 text-sm transition-colors hover:bg-muted/60 has-[:checked]:border-primary/40 has-[:checked]:bg-primary/5 md:min-h-0"
+                >
                   <input type="checkbox" name="studentIds" value={s.id} class="size-5 shrink-0 accent-primary md:size-4" />
-                  <span>{s.name} <span class="font-mono text-sm text-muted-foreground">{s.nis}</span></span>
+                  <span class="min-w-0">
+                    <span class="font-medium text-foreground">{s.name}</span>
+                    <span class="ml-1 font-mono text-xs text-muted-foreground">{s.nis}</span>
+                  </span>
                 </label>
               {/each}
             </div>

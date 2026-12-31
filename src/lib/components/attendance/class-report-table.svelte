@@ -243,17 +243,19 @@
     {/if}
   </div>
 
-  <!-- Tampilan desktop/web: tabel 14 kolom utuh (tidak diubah). -->
+  <!-- Tampilan desktop/web: tabel 14 kolom utuh (tidak diubah strukturnya). -->
   <div class="surface hidden overflow-x-auto md:block">
     <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead class="align-bottom">NIS</TableHead>
-          <TableHead class="align-bottom">Nama</TableHead>
+      <TableHeader class="bg-muted/40">
+        <TableRow class="hover:bg-transparent">
+          <TableHead class="align-bottom font-semibold">NIS</TableHead>
+          <TableHead class="align-bottom font-semibold">Nama</TableHead>
           {#each COLS as c (c)}
             <!-- Kolom per hari (PU-11) dipisah garis dari kolom per sesi. Judul dua kata ("Tidak selesai") boleh
                  terlipat, supaya keempat belas kolom muat di layar laptop tanpa digeser. -->
-            <TableHead class="text-right align-bottom whitespace-normal {c === 'Hari izin' ? 'border-l' : ''}">{c}</TableHead>
+            <TableHead class="text-right align-bottom font-semibold whitespace-normal {c === 'Hari izin' ? 'border-l' : ''}">
+              {c}
+            </TableHead>
           {/each}
         </TableRow>
       </TableHeader>
@@ -273,17 +275,32 @@
         {/if}
         {#each filteredRows as r (r.id)}
           {@const flagged = attention && needsAttention(r.counts, attention).length > 0}
-          <TableRow>
-            <TableCell class="font-mono">{r.nis}</TableCell>
+          <TableRow class="hover:bg-muted/30">
+            <TableCell class="font-mono text-muted-foreground">{r.nis}</TableCell>
             <TableCell>
               <a href={studentHref(r.id)} class="inline-flex items-center font-medium underline-offset-4 hover:underline">
                 {r.name}
-              </a>{#if flagged}<Badge variant="destructive" class="ml-2">Perlu perhatian</Badge>{/if}
+              </a>{#if flagged}<Badge
+                  variant="outline"
+                  class="ml-2 border-warning/40 bg-warning/15 text-[color-mix(in_oklch,var(--warning),black_22%)] dark:text-warning"
+                >
+                  Perlu perhatian
+                </Badge>{:else if attention}<Badge variant="outline" class="ml-2 border-success/30 bg-success/10 text-success">
+                  Normal
+                </Badge>{/if}
             </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.HADIR}</TableCell>
-            <TableCell class="text-right tabular-nums">{r.counts.TERLAMBAT}</TableCell>
+            <TableCell
+              class="text-right tabular-nums {r.counts.TERLAMBAT > 0
+                ? 'font-medium text-[color-mix(in_oklch,var(--warning),black_18%)] dark:text-warning'
+                : ''}"
+            >
+              {r.counts.TERLAMBAT}
+            </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.IZIN}</TableCell>
-            <TableCell class="text-right tabular-nums">{r.counts.SAKIT}</TableCell>
+            <TableCell class="text-right tabular-nums {r.counts.SAKIT > 0 ? 'font-medium text-info' : ''}">
+              {r.counts.SAKIT}
+            </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.DISPENSASI}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.MENUNGGU}</TableCell>
             <TableCell class="text-right tabular-nums {r.counts.ALPA > 0 ? 'font-semibold text-destructive' : ''}">
@@ -291,14 +308,16 @@
             </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.tidakSelesai}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.manual}</TableCell>
-            <TableCell class="text-right tabular-nums">{percent(r.counts.percent)}</TableCell>
+            <TableCell class="text-right font-semibold tabular-nums {flagged ? 'text-destructive' : ''}">
+              {percent(r.counts.percent)}
+            </TableCell>
             <TableCell class="border-l text-right tabular-nums">{r.counts.hariIzin}</TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.hariSakit}</TableCell>
           </TableRow>
         {/each}
       </TableBody>
       {#if report.rows.length > 0 && !normalizedQuery}
-        <TableFooter>
+        <TableFooter class="bg-muted/35 font-semibold">
           <TableRow>
             <TableCell colspan={2}>Total</TableCell>
             {#each [t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.MENUNGGU, t.ALPA, t.tidakSelesai, t.manual] as v, i (i)}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CalendarCheck from "@lucide/svelte/icons/calendar-check";
   import CalendarX2 from "@lucide/svelte/icons/calendar-x-2";
   import PartyPopper from "@lucide/svelte/icons/party-popper";
   import QrCode from "@lucide/svelte/icons/qr-code";
@@ -18,10 +19,10 @@
 
 {#snippet hours(start: string, end: string)}
   <div
-    class="row-span-2 flex w-14 flex-col items-center justify-center rounded-lg bg-muted py-1.5 text-sm leading-tight tabular-nums"
+    class="row-span-2 flex w-14 flex-col items-center justify-center rounded-xl bg-muted/70 py-1.5 text-sm leading-tight tabular-nums"
   >
-    <span class="font-semibold">{start}</span>
-    <span class="text-muted-foreground">{end}</span>
+    <span class="font-semibold text-foreground">{start}</span>
+    <span class="text-xs text-muted-foreground">{end}</span>
   </div>
 {/snippet}
 
@@ -54,24 +55,29 @@
   {/if}
 {/snippet}
 
-<div class="flex flex-col gap-6">
-  <section class="relative overflow-hidden rounded-2xl bg-primary p-5 text-primary-foreground shadow-lg shadow-primary/20">
-    <div class="bg-dots pointer-events-none absolute inset-0" aria-hidden="true"></div>
+<div class="flex flex-col gap-5">
+  <section
+    class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-primary via-primary to-[oklch(0.56_0.2_255)] p-5 text-primary-foreground shadow-lg shadow-primary/20 sm:p-6"
+  >
+    <div class="bg-dots pointer-events-none absolute inset-0 opacity-80" aria-hidden="true"></div>
     <div
-      class="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-white/10 blur-2xl"
+      class="pointer-events-none absolute -top-16 -right-12 size-48 rounded-full bg-white/15 blur-2xl"
       aria-hidden="true"
     ></div>
     <div class="relative flex flex-col gap-4">
       <div>
-        <p class="text-sm text-primary-foreground/75">{data.date}</p>
-        <h1 class="mt-1 text-2xl font-bold">Halo, {data.user.name}</h1>
-        <p class="mt-0.5 text-sm text-primary-foreground/80">
+        <p class="text-sm text-primary-foreground/80">{data.date}</p>
+        <h1 class="mt-1 text-2xl font-bold tracking-tight">Halo, {data.user.name}</h1>
+        <p class="mt-0.5 text-sm text-primary-foreground/85">
           {data.className ? `Kelas ${data.className}` : "Belum terdaftar di kelas"}
         </p>
       </div>
       <a
         href="/siswa/absen"
-        class={cn(buttonVariants({ size: "lg" }), "h-14 bg-white text-base text-primary shadow-md hover:bg-white/90")}
+        class={cn(
+          buttonVariants({ size: "lg" }),
+          "h-14 rounded-xl bg-white text-base font-semibold text-primary shadow-md hover:bg-white/95",
+        )}
       >
         <QrCode aria-hidden="true" class="size-5" />
         Scan QR untuk absen
@@ -79,11 +85,28 @@
     </div>
   </section>
 
+  <a
+    href="/siswa/riwayat"
+    class="surface flex items-center justify-between gap-3 px-4 py-3.5 text-sm transition-colors hover:border-primary/30 hover:bg-muted/30"
+  >
+    <span class="flex items-center gap-2.5 font-medium text-foreground">
+      <CalendarCheck class="size-4.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+      Kehadiran bulan ini
+    </span>
+    <span class="inline-flex items-center gap-1.5 rounded-lg bg-primary/10 px-2.5 py-1 font-bold text-primary tabular-nums">
+      {data.monthlyPercent === null ? "-" : `${data.monthlyPercent}%`}
+      {#if data.monthlyPercent !== null}
+        <span class={cn("size-2 rounded-full", data.monthlyPercent >= 75 ? "bg-success" : "bg-warning")} aria-hidden="true"
+        ></span>
+      {/if}
+    </span>
+  </a>
+
   {#if data.events.length > 0}
     <section class="flex flex-col gap-2" aria-label="Kalender sekolah hari ini" data-testid="today-events">
       {#each data.events as e (e.id)}
         {@const Icon = e.type === "LIBUR" ? CalendarX2 : PartyPopper}
-        <p class="surface flex items-center gap-3 p-3 text-sm">
+        <p class="surface flex items-center gap-3 p-3.5 text-sm">
           <Icon class="size-5 shrink-0 text-primary" aria-hidden="true" />
           <span>
             <strong>{e.type === "LIBUR" ? "Libur" : "Kegiatan"}: {e.name}</strong>{e.type === "LIBUR"
@@ -98,7 +121,7 @@
   {/if}
 
   {#if data.leave}
-    <p class="surface border-info/40 bg-info/5 p-3 text-sm" data-testid="today-leave">
+    <p class="surface border-info/40 bg-info/5 p-3.5 text-sm" data-testid="today-leave">
       {#if data.leave.status === "APPROVED"}
         Hari ini Anda tercatat <strong>{data.leave.label}</strong>. Pelajaran yang tidak Anda hadiri tidak dihitung alpa.
       {:else}
@@ -112,7 +135,7 @@
     <section class="flex flex-col gap-3">
       <h2 class="font-semibold">Kegiatan hari ini</h2>
       {#each data.eventSessions as s (s.id)}
-        <Card size="sm" class={s.open && s.status === "BELUM" ? "ring-2 ring-primary/40" : undefined}>
+        <Card size="sm" class={s.open && s.status === "BELUM" ? "border-primary/40 ring-2 ring-primary/20" : undefined}>
           <CardHeader class="grid-cols-[auto_1fr] gap-x-3">
             {@render hours(s.hours.start, s.hours.end)}
             <CardTitle class="flex flex-wrap items-center justify-between gap-2">
@@ -133,14 +156,14 @@
       <Badge variant="secondary">Libur: {data.holidayName}</Badge>
     {/if}
     {#if data.schedules.length === 0}
-      <p class="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">
+      <p class="rounded-xl border border-dashed bg-card/50 p-6 text-center text-sm text-muted-foreground">
         {data.className
           ? "Tidak ada jadwal pelajaran hari ini."
           : "Anda belum terdaftar di kelas mana pun. Hubungi Admin TU atau wali kelas."}
       </p>
     {/if}
     {#each data.schedules as s (s.id)}
-      <Card size="sm" class={s.open && s.status === "BELUM" ? "ring-2 ring-primary/40" : undefined}>
+      <Card size="sm" class={s.open && s.status === "BELUM" ? "border-primary/40 ring-2 ring-primary/20" : undefined}>
         <CardHeader class="grid-cols-[auto_1fr] gap-x-3">
           {@render hours(s.start, s.end)}
           <CardTitle class="flex flex-wrap items-center justify-between gap-2">

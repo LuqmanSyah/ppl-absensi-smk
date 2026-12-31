@@ -14,6 +14,7 @@ import {
 import { config } from "#lib/server/config.js";
 import { dateToTime } from "#lib/schedule-time.js";
 import { getEventsOn } from "#lib/server/attendance/calendar.js";
+import { addDays, getStudentReport } from "#lib/server/attendance/report.js";
 import { lessonTimes } from "#lib/server/attendance/session.js";
 import { requireRole } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
@@ -53,7 +54,11 @@ export const load: PageServerLoad = async ({ locals }) => {
   // Iterasi 4: kelas siswa hari ini dari riwayat kelas.
   const cls = await getStudentClassOn(student.id, now.date);
 
-  const [allEvents, eventSessions, leaves] = await Promise.all([
+  const [y, m] = now.date.split("-").map(Number);
+  const monthStart = `${now.date.slice(0, 7)}-01`;
+  const monthEnd = addDays(new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10), -1);
+
+  const [allEvents, eventSessions, leaves, monthlyReport] = await Promise.all([
     getEventsOn(now.date, cls?.id),
     db.query.attendanceSessions.findMany({
       where: { eventId: { isNotNull: true }, sessionDate: { eq: sessionDate } },
@@ -73,6 +78,7 @@ export const load: PageServerLoad = async ({ locals }) => {
       },
       columns: { studentId: true, type: true, status: true, dateFrom: true, dateTo: true },
     }),
+    getStudentReport(student.id, monthStart, monthEnd),
   ]);
   // PU-08: izin/sakit/dispensasi hari ini, dengan urutan yang sama seperti daftar hadir guru.
   const leave = leaveFor(leaves, student.id, now.date);
@@ -106,6 +112,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   return {
     date: formatDate(now.now, tz),
     className: cls?.name ?? null,
+    monthlyPercent: monthlyReport?.counts.percent ?? null,
     events: events.map((e) => ({ id: e.id, type: e.type, name: e.name, hasTeacher: e.teacherId !== null })),
     leave: leave ? { status: leave.status, label: LEAVE_TYPE_LABEL[leave.type] } : null,
     eventSessions: myEventSessions.map((s) => {

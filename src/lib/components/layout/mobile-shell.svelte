@@ -14,6 +14,7 @@
   let {
     user,
     features,
+    userSubtitle = null,
     showNav = true,
     wide = false,
     children,
@@ -21,6 +22,8 @@
     user: CurrentUser;
     /** Menu tambahan, misalnya "Kelas Saya" untuk guru yang menjadi wali kelas. */
     features?: NavFeature[];
+    /** Keterangan tambahan di bawah nama pengguna pada layar lebar (misalnya "Wali Kelas XI RPL 1"). */
+    userSubtitle?: string | null;
     /** `false` untuk menyembunyikan menu, misalnya saat password awal belum diganti. */
     showNav?: boolean;
     /** Lebih lebar di layar laptop, untuk guru yang halamannya berisi tabel dan daftar hadir. */
@@ -44,7 +47,7 @@
           <NavLinks role={user.role} variant="header" {features} />
         </div>
       {/if}
-      <UserMenu {user} compact />
+      <UserMenu {user} subtitle={userSubtitle} compact />
     </div>
   </header>
 

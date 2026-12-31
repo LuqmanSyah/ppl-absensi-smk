@@ -8,7 +8,7 @@
   import type { CurrentUser } from "#lib/server/auth.js";
   import { cn } from "#lib/utils.js";
 
-  let { user, compact = false }: { user: CurrentUser; compact?: boolean } = $props();
+  let { user, subtitle = null, compact = false }: { user: CurrentUser; subtitle?: string | null; compact?: boolean } = $props();
 
   const active = $derived(page.url.pathname === ACCOUNT_PATH);
 </script>
@@ -29,7 +29,12 @@
   >
     <Avatar name={user.name} class={cn("size-7 text-[0.7rem]", compact && "hidden sm:inline-flex")} />
     <span class="sr-only">Profil saya:</span>
-    <span class="max-w-32 truncate text-sm font-medium sm:max-w-48">{user.name}</span>
+    <span class="flex min-w-0 flex-col leading-tight">
+      <span class="max-w-32 truncate text-sm font-medium sm:max-w-44">{user.name}</span>
+      {#if subtitle}
+        <span class="hidden max-w-44 truncate text-[11px] font-normal text-muted-foreground sm:block">{subtitle}</span>
+      {/if}
+    </span>
   </a>
   <!-- Keluar lewat POST ke src/routes/logout/+server.ts, tanpa use:enhance: halaman dimuat ulang penuh. Di HP tombolnya
        hanya ikon, dibuat 44 x 44 px supaya mudah disentuh. -->
