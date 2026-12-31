@@ -12,7 +12,8 @@ import type { FormState } from "#lib/forms.js";
 import { parseId } from "#lib/params.js";
 import { DAY_LABELS, dateToTime, minutesToHhmm } from "#lib/schedule-time.js";
 import { getEventsOn } from "#lib/server/attendance/calendar.js";
-import { getTodayOverview } from "#lib/server/attendance/dashboard.js";
+import { getDailyStatus, openDailySession } from "#lib/server/attendance/daily.js";
+import { getTodayOverview, type SessionOverview } from "#lib/server/attendance/dashboard.js";
 import { logAudit } from "#lib/server/audit.js";
 import { db } from "#lib/server/db.js";
 import { isUniqueViolation } from "#lib/server/db-errors.js";
@@ -20,10 +21,28 @@ import { requireTeacher } from "#lib/server/homeroom.js";
 import { enrollmentCoversSql, getCurrentSemester } from "#lib/server/queries/academic.js";
 import { attendance, attendanceSessions, classEnrollments, leaveRequests } from "#lib/server/schema.js";
 import { schoolNow } from "#lib/server/school-time.js";
+import { getCheckoutSettings } from "#lib/server/settings.js";
 import { formatDate, hhmmToMinutes, zonedToUtc } from "#lib/time.js";
 import type { Actions, PageServerLoad } from "./$types";
 
 type Now = ReturnType<typeof schoolNow>;
+
+/** Angka kehadiran satu sesi untuk kartu di beranda. */
+function sessionStats(st: SessionOverview) {
+  const present = st.hadir + st.terlambat;
+  return {
+    present,
+    totalStudents: st.totalStudents,
+    terlambat: st.terlambat,
+    sudahSelesai: st.sudahSelesai,
+    tidakSelesai: st.tidakSelesai,
+    izin: st.izin,
+    dispensasi: st.dispensasi,
+    pkl: st.pkl,
+    menungguIzin: st.menungguIzin,
+    pct: st.totalStudents ? Math.round((present / st.totalStudents) * 100) : 0,
+  };
+}
 
 /** FR-03: jendela buka sesi untuk jam "HH:MM" pada hari `day` (1 = Senin). */
 function windowFor(day: number, start: string, end: string, now: Now) {
@@ -102,7 +121,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const weekStart = new Date(sessionDate.getTime() - (now.weekday - 1) * 86_400_000);
   const weekEnd = new Date(weekStart.getTime() + 6 * 86_400_000);
 
-  const [overview, otherClasses, weekSessions, classCounts] = await Promise.all([
+  const [overview, otherClasses, weekSessions, classCounts, daily] = await Promise.all([
     getTodayOverview({ teacherId }),
     otherClassIds.length
       ? db.query.classes.findMany({
@@ -125,6 +144,7 @@ export const load: PageServerLoad = async ({ locals }) => {
           .where(and(inArray(classEnrollments.classId, allClassIds), enrollmentCoversSql(now.date)))
           .groupBy(classEnrollments.classId)
       : Promise.resolve([]),
+    homeroomClasses.length ? getDailyStatus(homeroomClasses) : Promise.resolve(null),
   ]);
   const statsBySession = new Map(overview.sessions.map((s) => [s.id, s]));
   const homeroomName = new Map(otherClasses.flatMap((c) => (c.homeroomTeacher ? [[c.id, c.homeroomTeacher.name] as const] : [])));
@@ -141,6 +161,15 @@ export const load: PageServerLoad = async ({ locals }) => {
     homeroomNames,
     subjectNames,
     weeklyCount: schedules.length,
+    // D-28: absen harian kelas wali (absen pagi dan absen pulang).
+    daily: daily && {
+      hours: daily.hours,
+      lateAfterMinutes: config.lateAfterMinutes,
+      classes: daily.classes.map((c) => {
+        const st = c.session ? statsBySession.get(c.session.id) : undefined;
+        return { id: c.id, name: c.name, session: c.session, closedText: c.closedText, stats: st ? sessionStats(st) : null };
+      }),
+    },
     inSemester,
     todayCount: today.length,
     activeSessions: overview.totals.activeSessions,
@@ -175,7 +204,6 @@ export const load: PageServerLoad = async ({ locals }) => {
       const end = dateToTime(s.endTime);
       const session = s.sessions[0];
       const st = session ? statsBySession.get(session.id) : undefined;
-      const present = st ? st.hadir + st.terlambat : 0;
       return {
         id: s.id,
         title: `${s.subject.name} · ${s.class.name}`,
@@ -185,15 +213,7 @@ export const load: PageServerLoad = async ({ locals }) => {
         session: session ? { id: session.id, open: isSessionOpen(session, now.now) } : null,
         stats: st
           ? {
-              present,
-              totalStudents: st.totalStudents,
-              terlambat: st.terlambat,
-              sudahSelesai: st.sudahSelesai,
-              tidakSelesai: st.tidakSelesai,
-              izin: st.izin,
-              dispensasi: st.dispensasi,
-              menungguIzin: st.menungguIzin,
-              pct: st.totalStudents ? Math.round((present / st.totalStudents) * 100) : 0,
+              ...sessionStats(st),
               // PU-07: guru mapel melihat izin, tetapi konfirmasinya tugas wali kelas.
               homeroomNote:
                 !homeroomIds.includes(s.classId) && st.izin + st.menungguIzin > 0
@@ -242,9 +262,13 @@ const WINDOW_MESSAGE = {
   ENDED: "Jam pelajaran ini sudah selesai.",
 } as const;
 
-/** QR berlaku sampai jam selesai ditambah waktu absen selesai (keputusan tim). Absen masuk tetap hanya sampai jam selesai. */
-function expiresAt(date: string, end: string) {
-  return new Date(zonedToUtc(date, end, config.timezone).getTime() + config.checkoutGraceMinutes * 60_000);
+/**
+ * QR berlaku sampai jam selesai ditambah tambahan waktu absen selesai di Pengaturan. Absen masuk tetap hanya sampai
+ * jam selesai.
+ */
+async function expiresAt(date: string, end: string) {
+  const { graceMinutes } = await getCheckoutSettings();
+  return new Date(zonedToUtc(date, end, config.timezone).getTime() + graceMinutes * 60_000);
 }
 
 export const actions: Actions = {
@@ -328,7 +352,7 @@ export const actions: Actions = {
             qrToken: randomBytes(32).toString("base64url"),
             sessionDate,
             openedAt: now.now,
-            expiresAt: expiresAt(now.date, end),
+            expiresAt: await expiresAt(now.date, end),
           })
           .returning({ id: attendanceSessions.id });
         sessionId = session.id;
@@ -349,6 +373,17 @@ export const actions: Actions = {
     }
 
     redirect(303, `/guru/sesi/${sessionId}`);
+  },
+
+  /** D-28: wali kelas membuka absen harian kelas walinya hari ini. */
+  openDaily: async ({ locals, request }) => {
+    const { user, homeroomClasses } = await requireTeacher(locals);
+    const classId = parseId(String((await request.formData()).get("classId") ?? ""));
+    const result = classId
+      ? await openDailySession(user, classId, { homeroomClassIds: homeroomClasses.map((c) => c.id) })
+      : { error: "Kelas tidak ditemukan." };
+    if ("error" in result) return fail(400, { message: result.error } satisfies FormState);
+    redirect(303, `/guru/sesi/${result.sessionId}`);
   },
 
   /** MD-09: guru penanggung jawab membuka sesi absensi untuk kegiatan sekolah hari ini. */
@@ -411,7 +446,7 @@ export const actions: Actions = {
             qrToken: randomBytes(32).toString("base64url"),
             sessionDate,
             openedAt: now.now,
-            expiresAt: expiresAt(now.date, end),
+            expiresAt: await expiresAt(now.date, end),
           })
           .returning({ id: attendanceSessions.id });
         sessionId = session.id;

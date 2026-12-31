@@ -9,6 +9,7 @@ import {
   extractToken,
   holidayFor,
   isSessionOpen,
+  lateBase,
   onTimeDeadline,
   planSessionOpen,
   sessionWindow,
@@ -33,6 +34,21 @@ describe("onTimeDeadline (PU-04: jam batas tepat waktu yang ditampilkan)", () =>
   test("absen tepat pada batas masih Hadir", () => assert.equal(attendanceStatus(opened, onTimeDeadline(opened, 5), 5), "HADIR"));
   test("absen 1 detik setelah batas Terlambat", () =>
     assert.equal(attendanceStatus(opened, new Date(onTimeDeadline(opened, 5).getTime() + 1000), 5), "TERLAMBAT"));
+});
+
+describe("lateBase (D-24: batas terlambat dari jam mulai pelajaran)", () => {
+  const start = new Date("2026-11-02T00:00:00Z"); // 07:00 WIB
+  const at = (min: number) => new Date(start.getTime() + min * 60_000);
+
+  test("sesi dibuka 15 menit lebih awal: patokan tetap jam mulai", () => assert.deepEqual(lateBase(start, at(-15)), start));
+  test("siswa yang absen sebelum pelajaran dimulai tidak terlambat", () =>
+    assert.equal(attendanceStatus(lateBase(start, at(-15)), at(-5), 5), "HADIR"));
+  test("siswa yang absen 5 menit 1 detik setelah jam mulai terlambat", () =>
+    assert.equal(attendanceStatus(lateBase(start, at(-15)), new Date(at(5).getTime() + 1000), 5), "TERLAMBAT"));
+  test("sesi baru dibuka 20 menit setelah mulai: patokan jam sesi dibuka", () =>
+    assert.deepEqual(lateBase(start, at(20)), at(20)));
+  test("guru terlambat membuka sesi tidak membuat siswa terlambat", () =>
+    assert.equal(attendanceStatus(lateBase(start, at(20)), at(24), 5), "HADIR"));
 });
 
 describe("sessionWindow (FR-03)", () => {
@@ -61,7 +77,7 @@ describe("sessionWindow (FR-03)", () => {
 });
 
 describe("token QR", () => {
-  const token = "abcDEF123_-abcDEF123_-abcDEF123_-abcDEF123";
+  const token = "12-59000000-abcDEF123_-abcDEF123_-";
 
   test("URL QR berisi token", () => {
     assert.equal(buildAttendanceUrl("https://absen.sekolah.id/", token), `https://absen.sekolah.id/siswa/absen?t=${token}`);
@@ -74,6 +90,10 @@ describe("token QR", () => {
     assert.equal(extractToken("https://contoh.com/?x=1"), null);
     assert.equal(extractToken("halo"), null);
     assert.equal(extractToken("abc<script>"), null);
+  });
+  test("QR versi lama (token sesi tetap) ditolak sebelum mengambil lokasi", () => {
+    assert.equal(extractToken("abcDEF123_-abcDEF123_-abcDEF123_-abcDEF123"), null);
+    assert.equal(extractToken(buildAttendanceUrl("http://localhost:3000", "A".repeat(43))), null);
   });
 });
 

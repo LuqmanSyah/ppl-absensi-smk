@@ -9,11 +9,11 @@ Membuat aplikasi web untuk absensi siswa. Siswa memindai QR Code di layar guru, 
 Acuan kebutuhan adalah SRS: 18 kebutuhan fungsional (FR-01 sampai FR-18) dan 8 kebutuhan non-fungsional (NFR-01 sampai NFR-08).
 
 **Pilihan dasar:**
-- Aplikasi web untuk semua peran, tanpa aplikasi HP (sesuai NFR-08). Aplikasi Android diusulkan ulang di Sprint 4 (`2-pekerjaan.md` bagian 4).
+- Aplikasi web untuk semua peran, tanpa aplikasi HP (sesuai NFR-08). Aplikasi Android diusulkan ulang di Sprint 4 (`2-pekerjaan.md` bagian 3).
 - Satu kode program untuk tampilan dan server (SvelteKit, TypeScript), dengan database PostgreSQL dan Drizzle. Sampai Desember 2026 aplikasi memakai Next.js dan Prisma; alasan pindahnya ada di D-16 (`3-keputusan.md`).
-- Pemantauan keluar area (FR-10) diganti **absen selesai**: siswa memindai QR lagi menjelang akhir pelajaran. Alasannya ada di `3-keputusan.md` bagian 3.1.
+- Pemantauan keluar area (FR-10) diganti **absen selesai**: siswa memindai QR lagi menjelang akhir pelajaran. Di SRS, FR-10 sudah diganti menjadi absen masuk dan absen pulang (D-23). Alasannya ada di `3-keputusan.md` bagian 3.1.
 
-**Di luar lingkup:** penilaian akademik, penggajian, absensi PKL, dan aplikasi HP (kecuali Sprint 4 disetujui).
+**Di luar lingkup:** penilaian akademik, penggajian, absen di tempat PKL, dan aplikasi HP (kecuali Sprint 4 disetujui). Tanggal dan tempat PKL tetap dicatat Admin TU supaya siswa PKL tidak dihitung alpa (D-27).
 
 ## 2. Jadwal dan Status
 
@@ -24,11 +24,17 @@ Acuan kebutuhan adalah SRS: 18 kebutuhan fungsional (FR-01 sampai FR-18) dan 8 k
 | Sprint 2 | 10–11 | Absensi QR Code dan GPS | Siswa bisa absen, guru melihat kehadiran | Selesai |
 | Sprint 3 | 12–13 | Dashboard, rekap, absen selesai | Alur lengkap dari sesi sampai laporan | Selesai |
 | Masukan dosen | setelah pengujian | Absen manual, wali kelas, Guru BK, dispensasi, kalender | MD-01 sampai MD-10 berjalan | Selesai |
-| Perbaikan hasil uji | Desember 2026 | Bug dan saran dari penguji | PU-01 sampai PU-15 | Selesai. PU-18 belum |
-| Iterasi 4 | Desember 2026 | Data master, rekap rapor, alur izin | Langkah 1 sampai 6 | Langkah 1 selesai |
-| Pengujian akhir | 13 | Uji menyeluruh dan perbaikan bug | Tidak ada bug kritis | Belum |
+| Perbaikan hasil uji | Desember 2026 | Bug dan saran dari penguji | PU-01 sampai PU-17 | Selesai. PU-18 belum |
+| Migrasi ke SvelteKit | 5–6 Desember 2026 | Pindah dari Next.js + Prisma ke SvelteKit + Drizzle (D-16) | Fitur dan tampilan sama, semua tes lulus | Selesai. Pengukuran MG-19 belum |
+| Uji "pengguna nakal" | 10–11 Desember 2026 | Mencari celah dengan sengaja | PU-19 | Selesai |
+| Iterasi 4 | Desember 2026 | Data master, rekap rapor, alur izin | Langkah 1 sampai 6 | Langkah 1, I4-16, I4-21, dan I4-22 selesai. Sisanya ditunda karena lingkup dibekukan (D-21) |
+| Pengujian akhir | 13 | Uji menyeluruh dan perbaikan bug | Tidak ada bug kritis | Selesai. Semua butir uji sudah dijalankan tanpa bug baru, tetapi hasilnya tidak dicatat |
 | Sprint 4 (usulan) | menunggu persetujuan | Aplikasi Android Siswa dan Orang Tua | APK dengan geofencing dan notifikasi | Belum disetujui |
 | Presentasi | 14 | Demo | Aplikasi terpasang di hosting dan berjalan | Belum |
+
+**Fitur yang sudah jadi:** login dan hak akses, data master, absensi dengan QR dan GPS, QR yang berganti setiap 30 detik, absen selesai, izin dan sakit beserta lampiran surat, dashboard, laporan dan Excel, halaman orang tua, absen manual, wali kelas, Guru BK, dispensasi, kalender sekolah, ganti password, impor siswa per kelas, tahun ajaran dan semester, kelas dan riwayat kelas, kenaikan kelas, guru mapel menandai izin yang tidak jelas, waktu absen selesai yang diatur Admin TU, catatan PKL, absen harian wali kelas (absen pagi dan absen pulang) dengan rekap harian.
+
+**Lingkup dibekukan sejak 11 Desember 2026** (D-21). Sampai demo, tim hanya mengerjakan pengujian, hosting, data demo, revisi SRS, dan perbaikan bug. Fitur baru ditunda.
 
 Rincian pekerjaan yang belum selesai ada di `2-pekerjaan.md`. Pekerjaan yang sudah selesai ada di folder `arsip/`.
 
@@ -40,7 +46,7 @@ Rincian pekerjaan yang belum selesai ada di `2-pekerjaan.md`. Pekerjaan yang sud
 - Satu fitur, satu branch, misalnya `feat/login`, `feat/scan-qr`, atau `fix/geofence-radius`.
 - Perubahan digabung ke `main` lewat Pull Request, dengan minimal satu orang peninjau.
 - Awalan pesan commit: `feat:` (fitur), `fix:` (perbaikan), `docs:` (dokumen), `chore:` (perawatan), `test:` (tes).
-- Perubahan database dilakukan lewat migrasi Drizzle (`npm run db:generate`) dan diumumkan ke tim, karena memengaruhi database lokal semua anggota.
+- Perubahan database dilakukan lewat migrasi Drizzle (`bun run db:generate`) dan diumumkan ke tim, karena memengaruhi database lokal semua anggota.
 
 ### 3.2 Ritme Scrum
 
@@ -55,7 +61,7 @@ Berlaku untuk semua pekerjaan. Istilah resminya *Definition of Done*.
 
 1. Kode sudah ditinjau dan digabung ke `main` lewat Pull Request.
 2. Isian dari pengguna diperiksa di server, bukan hanya di browser.
-3. `npm run lint`, `npm run build`, dan seluruh tes lulus.
+3. `bun run lint`, `bun run build`, dan seluruh tes lulus.
 4. Fitur sudah dicoba oleh orang selain pembuatnya. Butir uji ulang di panduan uji sudah dijalankan, dan hasilnya dicatat.
 5. Perbaikan bug punya tes yang gagal sebelum perbaikan dan lulus sesudahnya.
 6. Aturan hitungan yang baru (misalnya peserta sesi, hitungan hari rapor, kunci rekap) punya unit test.
@@ -63,6 +69,7 @@ Berlaku untuk semua pekerjaan. Istilah resminya *Definition of Done*.
 8. Perubahan database disertai migrasi Drizzle (folder `drizzle/`), sudah diumumkan ke tim, dan `5-database.md` diperbarui agar sama dengan `src/lib/server/schema.ts`.
 9. `pengujian/panduan-uji.md` punya butir untuk fitur baru. Kotak "Masalah yang sudah diketahui" ikut diperbarui jika ada yang berubah.
 10. Dokumen di folder `docs/` diperbarui jika ada perubahan cara pakai atau keputusan.
+11. Jika pekerjaan ini menutup satu kelompok pekerjaan (misalnya satu langkah iterasi), rinciannya dipindah ke `arsip/`, dan status di `1-rencana.md` bagian 2 diperbarui. Isi yang masih berlaku (bug yang tersisa, keputusan yang belum diambil, aturan untuk programmer) dipindah dulu ke dokumen aktif. Aturannya ada di `README.md` di folder ini, bagian "Aturan Menulis Dokumen".
 
 ### 3.4 Daftar Periksa Tampilan
 
@@ -100,7 +107,7 @@ Pengguna aplikasi ini termasuk guru yang sudah berumur, guru yang memakai HP sam
 | Waktu sempit | Fitur tidak selesai | Pekerjaan wajib (M) didahulukan. Pekerjaan "boleh dilewati" (C) dibuang tanpa ragu |
 | Jawaban sekolah berbeda dari nilai sementara | Aturan di aplikasi tidak sesuai sekolah | Angka tata tertib bisa diubah Admin di halaman Pengaturan, tanpa mengubah kode (`3-keputusan.md` bagian 2) |
 | Tanggal semester belum pasti | Rekap per semester salah | Data contoh memakai tanggal bawaan (Juli–Desember dan Januari–Juni). Admin mengubahnya di halaman Tahun Ajaran |
-| Data siswa di bawah umur | Masalah privasi | Lokasi hanya diperiksa saat absen, data disimpan seminimal mungkin, koordinat dihapus setelah masa simpan (I4-20) |
+| Data siswa di bawah umur | Masalah privasi | Lokasi hanya diperiksa saat absen, data disimpan seminimal mungkin, koordinat dihapus setelah masa simpan (I4-20, ditunda: sampai itu dibuat, koordinat tetap tersimpan) |
 | Geofencing tidak andal di HP tertentu (Sprint 4) | Keluar area tidak tercatat atau tercatat terlambat | Diuji dulu di awal sprint (S4-01). Absen selesai tetap berlaku sebagai cadangan |
 | Siswa menolak izin lokasi latar belakang (Sprint 4) | Pemantauan tidak berjalan | Penjelasan yang jelas saat meminta izin. Absen selesai tetap berlaku |
 
@@ -114,7 +121,7 @@ Dipakai untuk uji menyeluruh (T-01). Langkah uji yang lebih rinci ada di `penguj
 | 2 | Siswa membuka halaman Admin | Ditolak |
 | 3 | Guru membuka sesi di luar jadwal mengajarnya | Ditolak |
 | 4 | Siswa memindai QR di dalam radius sekolah | Berhasil, status Hadir |
-| 5 | Siswa memindai QR lebih dari 5 menit setelah sesi dibuka | Status Terlambat |
+| 5 | Siswa memindai QR lebih dari 5 menit setelah jam mulai pelajaran | Status Terlambat |
 | 6 | Siswa memindai QR di luar radius | Ditolak, dengan pesan soal lokasi |
 | 7 | Siswa memindai QR dengan akurasi GPS buruk | Ditolak, diminta coba lagi |
 | 8 | Siswa memindai QR yang sudah kedaluwarsa | Ditolak |
@@ -153,13 +160,15 @@ Dokumen SRS tidak disimpan di repository ini, jadi revisinya dikerjakan terpisah
 | Kelas pengguna (2.3) | Tambah **Guru BK** (hanya melihat data kehadiran dan menulis catatan tindak lanjut) dan **wali kelas** (guru yang ditetapkan per kelas) |
 | FR-01 Login | Pengguna bisa mengganti password sendiri. Siswa hasil impor wajib mengganti password saat login pertama |
 | FR-02 Data master | Tambah tahun ajaran dan semester, jurusan, kelas dan wali kelas, mata pelajaran, riwayat kelas (pindah kelas, kenaikan kelas, lulus), akun Guru BK, kalender sekolah, dan batas siswa perlu perhatian |
-| FR-10 Keluar area | Dipenuhi lewat **absen selesai**, bukan pemantauan terus-menerus (perlu dikonfirmasi ke dosen) |
+| FR-09 Jam pulang | Jam pulang dicatat **per pelajaran** lewat absen selesai, bukan sekali sehari saat pulang sekolah |
+| FR-10 Keluar area | Sudah diganti menjadi **absen masuk dan absen pulang** (D-23). Di aplikasi, absen pulang bernama absen selesai |
 | FR-11 Izin dan sakit | Dikonfirmasi wali kelas, dengan Admin TU sebagai cadangan. Bisa melampirkan surat (wajib untuk sakit 5 hari sekolah atau lebih). Tambah **dispensasi** yang langsung berlaku. Siapa pembuatnya mengikuti D-01 di `3-keputusan.md` |
 | FR-13 Daftar hadir | Guru bisa mencatat kehadiran secara manual, dengan alasan, pada hari yang sama, jika QR atau GPS bermasalah |
 | FR-16 Rekap | Kolom Dispensasi, Izin menunggu, dan tanda Manual. Persentase = (Hadir + Terlambat + Dispensasi) / jumlah sesi. Hitungan per hari untuk rapor. Kehadiran kegiatan dipisah |
 | FR-18 Audit log | Absen manual, pembatalannya, konfirmasi izin, dispensasi, dan perubahan pengaturan tercatat |
 | Kebutuhan baru (usulan FR-19) | Kalender sekolah: sesi pelajaran tidak bisa dibuka di hari libur. Kegiatan bisa punya sesi absensi sendiri, dengan lokasi opsional |
 | Kebutuhan baru (usulan FR-20) | Guru BK melihat daftar siswa yang alpa atau terlambat melebihi batas, dan mencatat tindak lanjut |
+| NFR-04 Backup berkala | Backup memakai `bun run db:backup`. Supaya berkala, perintah ini dijadwalkan di hosting (T-04) |
 | NFR-08 Berbasis web | Diubah hanya jika Sprint 4 (aplikasi Android) disetujui |
 | Class diagram (3.4) | Tambahan tabel dan kolom ada di `5-database.md` bagian 2 |
 | Teknologi (jika SRS menyebut Next.js atau Prisma) | Ganti menjadi SvelteKit dan Drizzle. Database tetap PostgreSQL (D-16) |
@@ -168,7 +177,8 @@ Dokumen SRS tidak disimpan di repository ini, jadi revisinya dikerjakan terpisah
 
 | Lingkungan | Untuk apa | Catatan |
 |---|---|---|
-| Lokal | Pengembangan di laptop | `npm run dev` (alamat http://localhost:5173), database PostgreSQL lewat Docker Compose |
+| Lokal | Pengembangan di laptop | `bun run dev` (alamat http://localhost:5173), database PostgreSQL lewat Docker Compose |
+| Docker | Uji di HP, uji bersama, dan demo dari laptop | `docker compose up -d --build`: database, aplikasi production, dan alamat HTTPS sementara lewat Cloudflare quick tunnel (D-30). Alamatnya berganti setiap kali tunnel menyala |
 | Demo/produksi | Uji di HP dan presentasi | Wajib HTTPS. Pilihan hosting masih menunggu keputusan (D-13) |
 
 Di hosting, pengaturan rahasia (variabel environment) diisi lewat halaman pengaturan hosting. `AUTH_SECRET` harus dibuat baru, berbeda dari milik laptop.

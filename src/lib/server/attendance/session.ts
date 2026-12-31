@@ -4,11 +4,12 @@
 // - `dateOnly` sama dengan `dbDate` di #lib/academic.ts;
 // - `isSessionOpen` di #lib/attendance/rules.ts;
 // - `todayRange` dan `getActiveLocation` tidak dipakai di luar file itu, jadi tidak ikut dipindah.
-import { checkoutWindow } from "#lib/attendance/rules.js";
+import { checkoutWindow, lateBase, onTimeDeadline } from "#lib/attendance/rules.js";
 import { sessionHours, type SessionSource } from "#lib/attendance/source.js";
 import { config } from "#lib/server/config.js";
 import { zonedParts, zonedToUtc } from "#lib/time.js";
 import { db } from "../db.js";
+import type { SessionRules } from "../settings.js";
 
 /** Titik dan radius untuk validasi lokasi: lokasi kegiatan jika diisi, selain itu lokasi sekolah aktif. */
 export async function getSessionLocation(session: {
@@ -32,16 +33,29 @@ export function getAppOrigin(url: URL) {
 }
 
 /**
- * Jam pelajaran (atau jam kegiatan) dan jendela absen selesai untuk satu sesi, dihitung pada
- * tanggal sesi. Absen selesai dibuka setelah 2/3 pelajaran (CHECKOUT_AFTER_PERCENT) dan ditutup
- * CHECKOUT_GRACE_MINUTES setelah jam selesai.
+ * Jam pelajaran (atau jam kegiatan, atau jam masuk dan pulang absen harian), batas tepat waktu, dan jendela absen
+ * selesai untuk satu sesi, dihitung pada tanggal sesi. Absen selesai dibuka setelah sekian persen pelajaran dan
+ * ditutup sekian menit setelah jam selesai, menurut Pengaturan Admin TU (`getSessionRules`). Absen pulang harian
+ * (D-28) dibuka sekian menit sebelum jam pulang, karena persen dari satu hari sekolah terlalu awal. Jendela itu tidak
+ * melewati masa berlaku QR sesi (`expiresAt`), yang dihitung saat sesi dibuka.
  */
-export function lessonTimes(session: { openedAt: Date } & SessionSource) {
+export function lessonTimes(session: { openedAt: Date; expiresAt?: Date } & SessionSource, rules: SessionRules) {
   const date = zonedParts(session.openedAt, config.timezone).date;
   const hours = sessionHours(session);
   const lesson = {
     start: zonedToUtc(date, hours.start, config.timezone),
     end: zonedToUtc(date, hours.end, config.timezone),
   };
-  return { ...lesson, ...checkoutWindow(lesson, config.checkoutAfterPercent, config.checkoutGraceMinutes) };
+  const window = checkoutWindow(lesson, rules.afterPercent, rules.graceMinutes);
+  if (session.dailyClass) window.opensAt = new Date(lesson.end.getTime() - rules.dailyCheckoutMinutes * 60_000);
+  const closesAt = session.expiresAt && session.expiresAt < window.closesAt ? session.expiresAt : window.closesAt;
+  const lateFrom = lateBase(lesson.start, session.openedAt);
+  return {
+    ...lesson,
+    opensAt: window.opensAt,
+    closesAt,
+    /** Patokan batas terlambat (D-24). */
+    lateFrom,
+    onTimeUntil: onTimeDeadline(lateFrom, config.lateAfterMinutes),
+  };
 }

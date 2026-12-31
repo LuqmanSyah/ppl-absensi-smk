@@ -198,6 +198,9 @@ test("I4-05 pindah kelas, pindah sekolah, lalu dikembalikan Aktif", async ({ pag
   test.skip(today() === current.yearStart, "Pindah kelas di hari pertama tahun ajaran dianggap perbaikan kelas, bukan pindah.");
   await loginAdmin(page);
   await page.goto(`/admin/siswa/${moveStudentId}`);
+  // Pesan hijau dari simpan data siswa hilang setelah form lain dikirim (catatan uji 7 Desember 2026).
+  await page.getByRole("button", { name: "Simpan perubahan" }).click();
+  await expect(page.getByTestId("flash-message")).toContainText("disimpan.");
 
   // Pindah kelas: konfirmasi menyebut akibatnya sebelum disimpan.
   await field(page, "Kelas tujuan").selectOption({ label: MOVE.to });
@@ -210,6 +213,7 @@ test("I4-05 pindah kelas, pindah sekolah, lalu dikembalikan Aktif", async ({ pag
   await expect(page.getByRole("alert").filter({ hasText: `terdaftar di ${MOVE.to}.` })).toContainText(
     `Kehadiran sebelum tanggal itu tetap tercatat di ${MOVE.from}.`,
   );
+  await expect(page.getByTestId("flash-message")).toHaveCount(0);
 
   const history = page.getByRole("region", { name: "Riwayat kelas" });
   await expect(history.getByRole("row", { name: new RegExp(MOVE.to) })).toContainText("Sekarang");

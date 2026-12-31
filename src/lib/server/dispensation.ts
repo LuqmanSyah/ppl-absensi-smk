@@ -24,6 +24,8 @@ import {
 import { logAudit } from "./audit.js";
 import type { CurrentUser } from "./auth.js";
 import { db } from "./db.js";
+import { isExclusionViolation } from "./db-errors.js";
+import { lockStudentLeaves } from "./leave-lock.js";
 import type { HomeroomClass } from "./homeroom.js";
 import { getClasses } from "./queries/academic.js";
 import { leaveRequests } from "./schema.js";
@@ -132,20 +134,37 @@ export async function createDispensation(user: CurrentUser, formData: FormData, 
 
   // `createMany` menjadi satu `insert` dengan banyak baris.
   const now = new Date();
-  await db.insert(leaveRequests).values(
-    targets.map((s) => ({
-      studentId: s.id,
-      type: "DISPENSASI" as const,
-      dateFrom: from,
-      dateTo: to,
-      reason: data.reason,
-      status: "APPROVED" as const,
-      // DB-14: pembuat dicatat di created_by. Dispensasi langsung disetujui oleh pembuatnya.
-      createdBy: user.id,
-      reviewedBy: user.id,
-      reviewedAt: now,
-    })),
-  );
+  try {
+    await db.transaction(async (tx) => {
+      await lockStudentLeaves(
+        tx,
+        targets.map((s) => s.id),
+      );
+      await tx.insert(leaveRequests).values(
+        targets.map((s) => ({
+          studentId: s.id,
+          type: "DISPENSASI" as const,
+          dateFrom: from,
+          dateTo: to,
+          reason: data.reason,
+          status: "APPROVED" as const,
+          // DB-14: pembuat dicatat di created_by. Dispensasi langsung disetujui oleh pembuatnya.
+          createdBy: user.id,
+          reviewedBy: user.id,
+          reviewedAt: now,
+        })),
+      );
+    });
+  } catch (err) {
+    // Siswa yang sama baru saja mendapat izin atau dispensasi lain dari kiriman yang tiba bersamaan.
+    if (isExclusionViolation(err, "leave_requests_no_overlap")) {
+      return fail(
+        400,
+        fieldError("studentIds", "Data izin siswa baru saja berubah. Muat ulang halaman, lalu simpan lagi.", formData),
+      );
+    }
+    throw err;
+  }
   await logAudit({
     userId: user.id,
     action: "DISPENSATION_CREATE",

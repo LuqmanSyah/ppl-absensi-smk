@@ -19,7 +19,7 @@ export function roleRedirect(user: AccessUser | null, roles: readonly Role[]): s
 
 /**
  * Pemeriksaan di pintu depan (hooks.server.ts), pengganti proxy.ts. Pemeriksaan yang berlaku tetap
- * `requireRole` di setiap `load` dan action (aturan 5 di docs/6-migrasi-sveltekit.md).
+ * `requireRole` di setiap `load` dan action (aturan 1 di docs/6-catatan-programmer.md).
  */
 export function pathRedirect(pathname: string, user: AccessUser | null): string | null {
   if (pathname === "/") {

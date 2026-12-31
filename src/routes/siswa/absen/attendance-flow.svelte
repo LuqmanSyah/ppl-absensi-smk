@@ -26,6 +26,7 @@
   type Mode = "auto" | "checkout";
   type Flow =
     | { step: "scan"; note?: string }
+    | { step: "link_rejected"; message: string }
     | { step: "locating"; token: string }
     | { step: "submitting"; token: string }
     | { step: "result"; token: string; position: Position; result: AttendanceResult }
@@ -35,16 +36,31 @@
   /** Posisi yang lebih tua dari ini diambil ulang sebelum dikirim. */
   const POSITION_MAX_AGE_MS = 2 * 60 * 1000;
 
-  let { initialToken, maxAccuracyM }: { initialToken: string | null; maxAccuracyM: number } = $props();
+  let {
+    initialToken,
+    initialNote,
+    maxAccuracyM,
+  }: {
+    initialToken: string | null;
+    /** Alasan link QR ditolak saat halaman dimuat (QR sudah berganti atau palsu), sebelum meminta lokasi. */
+    initialNote: string | null;
+    maxAccuracyM: number;
+  } = $props();
 
   let flow = $state<Flow>(
     untrack(() => {
+      if (initialNote) return { step: "link_rejected", message: initialNote };
       const token = initialToken ? extractToken(initialToken) : null;
       return token ? { step: "locating", token } : { step: "scan" };
     }),
   );
   /** Mencegah kiriman ganda (misalnya QR terbaca berkali-kali). Bukan state tampilan. */
   let busy = false;
+  /**
+   * I4-21: lokasi dari kiriman yang ditolak karena QR sudah berganti. Dipakai lagi saat siswa memindai QR baru,
+   * supaya tidak perlu menunggu GPS lagi. Bukan state tampilan.
+   */
+  let positionForRescan: Position | undefined;
 
   /**
    * Mengirim ke action `kirim`. `null` jika server mengarahkan ke halaman lain (misalnya sesi login habis).
@@ -90,6 +106,7 @@
       try {
         const result = await post(token, mode, position);
         if (!result) return;
+        positionForRescan = result.kind === "error" && result.code === "QR_EXPIRED" ? position : undefined;
         flow = { step: "result", token, position, result };
         // Hapus token dari alamat agar refresh halaman tidak mengirim ulang. `shallow`: hanya alamatnya yang
         // diganti, halaman tidak dimuat ulang (pengganti history.replaceState).
@@ -114,7 +131,9 @@
       flow = { step: "scan", note: "QR Code ini bukan QR absensi. Pindai QR yang ditampilkan guru." };
       return;
     }
-    void send(token, "auto");
+    const reuse = positionForRescan;
+    positionForRescan = undefined;
+    void send(token, "auto", reuse);
   }
 
   // Antrean kirim ulang (NFR-04): saat koneksi kembali, absensi yang gagal langsung dikirim lagi.
@@ -127,15 +146,19 @@
   });
 
   const scanAgain = () => (flow = { step: "scan" });
+
+  /** D-28: absen harian memakai "absen pagi" untuk absen masuk. */
+  const checkInName = (checkoutName: string) => (checkoutName === "absen pulang" ? "absen pagi" : "absen masuk");
+  const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 </script>
 
 {#snippet home()}
   <a href="/siswa" class={buttonVariants({ variant: "outline" })}>Kembali ke beranda</a>
 {/snippet}
 
-{#snippet checkoutReminder(at: string)}
+{#snippet checkoutReminder(at: string, name: string)}
   <p class="rounded-xl bg-accent/60 p-3 text-accent-foreground">
-    Jangan lupa <strong>absen selesai</strong> mulai pukul <strong>{at}</strong> dengan scan QR yang sama. Siswa yang tidak absen selesai
+    Jangan lupa <strong>{name}</strong> mulai pukul <strong>{at}</strong> dengan scan QR di layar guru. Siswa yang tidak {name}
     akan ditandai di laporan.
   </p>
 {/snippet}
@@ -171,12 +194,20 @@
         <Button onclick={() => send(token, mode, position)}>Coba lagi</Button>
       </div>
     </StatusCard>
+  {:else if flow.step === "link_rejected"}
+    <StatusCard icon={TriangleAlert} title="Absensi ditolak" tone="error">
+      <p>{flow.message}</p>
+      <div class="flex flex-wrap justify-center gap-2">
+        <Button onclick={scanAgain}>Scan ulang</Button>
+        {@render home()}
+      </div>
+    </StatusCard>
   {:else if flow.step === "result"}
     {@const { token, position, result: r } = flow}
     {#if r.kind === "checked_in"}
       <StatusCard
         icon={CircleCheck}
-        title={r.status === "HADIR" ? "Absen masuk berhasil" : "Absen masuk berhasil (Terlambat)"}
+        title={`${capitalize(checkInName(r.checkoutName))} berhasil${r.status === "HADIR" ? "" : " (Terlambat)"}`}
         tone={r.status === "HADIR" ? "success" : "warning"}
       >
         <p>
@@ -186,33 +217,39 @@
             Batas tepat waktu sesi ini pukul <strong>{r.onTimeUntil}</strong>.
           {/if}
         </p>
-        {@render checkoutReminder(r.checkoutOpensAt)}
+        {@render checkoutReminder(r.checkoutOpensAt, r.checkoutName)}
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "already_checked_in"}
       <StatusCard icon={CircleCheck} title="Anda sudah tercatat hadir" tone="success">
-        <p>{r.subject}, absen masuk pukul <strong>{r.time}</strong>.</p>
-        {@render checkoutReminder(r.checkoutOpensAt)}
+        <p>{r.subject}, {checkInName(r.checkoutName)} pukul <strong>{r.time}</strong>.</p>
+        {@render checkoutReminder(r.checkoutOpensAt, r.checkoutName)}
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "checkout_not_yet"}
-      <StatusCard icon={Clock} title="Belum waktunya absen selesai">
+      <StatusCard icon={Clock} title="Belum waktunya {r.checkoutName}">
         <p>
-          {r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Absen selesai bisa dilakukan mulai pukul
-          <strong>{r.checkoutOpensAt}</strong>. Scan QR yang sama lagi pada jam tersebut.
+          {r.subject}, {checkInName(r.checkoutName)} pukul <strong>{r.checkInTime}</strong>. Ini bisa dilakukan mulai pukul
+          <strong>{r.checkoutOpensAt}</strong>. Scan QR di layar guru lagi pada jam tersebut.
         </p>
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>
     {:else if r.kind === "confirm_checkout"}
-      <StatusCard icon={CircleCheck} title="Absen selesai pelajaran">
-        <p>{r.subject}, absen masuk pukul <strong>{r.checkInTime}</strong>. Lakukan absen selesai sekarang?</p>
+      <StatusCard icon={CircleCheck} title={r.checkoutName === "absen pulang" ? "Absen pulang" : "Absen selesai pelajaran"}>
+        <p>
+          {r.subject}, {checkInName(r.checkoutName)} pukul <strong>{r.checkInTime}</strong>. Lakukan {r.checkoutName} sekarang?
+        </p>
         <div class="flex flex-wrap justify-center gap-2">
-          <Button onclick={() => send(token, "checkout", position)}>Ya, absen selesai</Button>
+          <Button onclick={() => send(r.confirmToken, "checkout", position)}>Ya, {r.checkoutName}</Button>
           {@render home()}
         </div>
       </StatusCard>
     {:else if r.kind === "checked_out"}
-      <StatusCard icon={CircleCheck} title="Absen selesai berhasil" tone="success">
+      <StatusCard
+        icon={CircleCheck}
+        title={r.checkoutName === "absen pulang" ? "Absen pulang berhasil" : "Absen selesai berhasil"}
+        tone="success"
+      >
         <p>{r.subject}, tercatat pukul <strong>{r.time}</strong>.</p>
         <div class="flex flex-wrap justify-center gap-2">{@render home()}</div>
       </StatusCard>

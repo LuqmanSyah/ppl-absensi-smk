@@ -4,7 +4,15 @@ import { count, EmptyFilter } from "drizzle-orm";
 import { dbDate, enrolledOn } from "#lib/academic.js";
 import { leaveFor, rosterStatus, type RosterStatus } from "#lib/attendance/report-rules.js";
 import { isSessionOpen } from "#lib/attendance/rules.js";
-import { SESSION_SOURCE_WITH, classLabel, includesClass, sessionClasses, sessionTitle } from "#lib/attendance/source.js";
+import {
+  SESSION_SOURCE_WITH,
+  classLabel,
+  includesClass,
+  sessionClasses,
+  sessionKind,
+  sessionTitle,
+  type SessionKind,
+} from "#lib/attendance/source.js";
 import { db } from "../db.js";
 import { enrollmentCoversSql } from "../queries/academic.js";
 import { classEnrollments } from "../schema.js";
@@ -15,6 +23,8 @@ export type SessionOverview = {
   subject: string;
   className: string;
   isEvent: boolean;
+  /** KBM, KEGIATAN, atau HARIAN (absen harian wali kelas, D-28). */
+  kind: SessionKind;
   teacherName: string;
   openedAt: Date;
   expiresAt: Date;
@@ -26,6 +36,8 @@ export type SessionOverview = {
   izin: number;
   /** Tidak absen karena dispensasi (dihitung hadir di rekap). */
   dispensasi: number;
+  /** D-27: sedang PKL (tidak dihitung hadir maupun tidak hadir). */
+  pkl: number;
   /** Tidak absen dan izinnya masih menunggu konfirmasi wali kelas. */
   menungguIzin: number;
   /** Sudah absen selesai. */
@@ -98,6 +110,7 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
       subject: sessionTitle(s),
       className: classLabel(classes),
       isEvent: !!s.event,
+      kind: sessionKind(s),
       teacherName: s.teacher.name,
       openedAt: s.openedAt,
       expiresAt: s.expiresAt,
@@ -107,28 +120,36 @@ export async function getTodayOverview({ teacherId }: { teacherId?: number } = {
       terlambat: s.attendances.filter((a) => a.status === "TERLAMBAT").length,
       izin: countLeave("IZIN", "SAKIT"),
       dispensasi: countLeave("DISPENSASI"),
+      pkl: countLeave("PKL"),
       menungguIzin: countLeave("MENUNGGU_IZIN"),
       sudahSelesai: s.attendances.filter((a) => a.checkOutAt).length,
       tidakSelesai: open ? 0 : s.attendances.filter((a) => a.method === "QR" && !a.checkOutAt).length,
     };
   });
 
+  // D-20: jumlah kehadiran hanya dari sesi pelajaran, sama dengan laporan. Sesi kegiatan (class meeting, upacara)
+  // dan absen harian (D-28) tetap ada di `sessions` dan dihitung sebagai sesi yang sedang berjalan, tetapi tidak ikut
+  // dijumlahkan.
+  const lessons = overview.filter((s) => s.kind === "KBM");
   const sum = (
     key: keyof Pick<
       SessionOverview,
-      "hadir" | "terlambat" | "izin" | "dispensasi" | "menungguIzin" | "sudahSelesai" | "tidakSelesai"
+      "hadir" | "terlambat" | "izin" | "dispensasi" | "pkl" | "menungguIzin" | "sudahSelesai" | "tidakSelesai"
     >,
-  ) => overview.reduce((n, s) => n + s[key], 0);
+  ) => lessons.reduce((n, s) => n + s[key], 0);
 
   return {
     sessions: overview,
     totals: {
       activeSessions: overview.filter((s) => s.open).length,
-      sessions: overview.length,
+      sessions: lessons.length,
+      eventSessions: overview.filter((s) => s.kind === "KEGIATAN").length,
+      dailySessions: overview.filter((s) => s.kind === "HARIAN").length,
       hadir: sum("hadir"),
       terlambat: sum("terlambat"),
       izin: sum("izin"),
       dispensasi: sum("dispensasi"),
+      pkl: sum("pkl"),
       menungguIzin: sum("menungguIzin"),
       sudahSelesai: sum("sudahSelesai"),
       tidakSelesai: sum("tidakSelesai"),

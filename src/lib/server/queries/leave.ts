@@ -1,6 +1,6 @@
 // Antrean konfirmasi izin/sakit (MD-05) untuk Admin TU dan wali kelas (MG-14), dari src/lib/queries/leave.ts.
 // Pemanggil wajib sudah memanggil requireRole.
-import { and, EmptyFilter, eq, exists, inArray, ne, type SQL } from "drizzle-orm";
+import { and, EmptyFilter, eq, exists, inArray, type SQL } from "drizzle-orm";
 import { enrolledOn } from "#lib/academic.js";
 import { config } from "#lib/server/config.js";
 import type { LeaveStatus } from "#lib/enums.js";
@@ -16,7 +16,7 @@ const LIST_LIMIT = 200;
 
 /**
  * Izin/sakit dengan status tertentu, milik siswa yang pada `date` terdaftar di salah satu kelas `classIds`
- * (`null` = semua siswa). Dispensasi tidak lewat antrean ini; dikelola di menu Dispensasi.
+ * (`null` = semua siswa). Dispensasi dan PKL tidak lewat antrean ini; dikelola di menunya sendiri.
  *
  * Prisma memakai objek `where` yang sama untuk daftar dan jumlahnya. Di Drizzle filternya ditulis sekali sebagai
  * SQL, lalu dipakai `findMany` (lewat `RAW`) dan `db.$count` (pola MG-12). Filter relasi Prisma
@@ -24,7 +24,7 @@ const LIST_LIMIT = 200;
  */
 function queueWhere(t: typeof leaveRequests, classIds: number[] | null, status: LeaveStatus, date: string): SQL | undefined {
   return and(
-    ne(t.type, "DISPENSASI"),
+    inArray(t.type, ["IZIN", "SAKIT"]),
     eq(t.status, status),
     classIds
       ? exists(
@@ -73,16 +73,23 @@ export async function getLeaveQueue(classIds: number[] | null, status: LeaveStat
         reviewer: { columns: { username: true }, with: USER_NAME_WITH },
         // I4-16: lampiran surat, dilihat wali kelas sebelum mengonfirmasi.
         attachment: { columns: { id: true, mimeType: true, deletedAt: true } },
+        // D-25: catatan "izin tidak jelas" dari guru mapel, bahan pertimbangan wali kelas.
+        concerns: {
+          columns: { teacherId: true, note: true },
+          with: { teacher: { columns: { name: true } } },
+          orderBy: { createdAt: "asc" },
+        },
       },
     }),
     countPendingLeaves(classIds),
   ]);
-  const leaves = rows.map(({ student: { enrollments, ...student }, reviewer, ...leave }) => {
+  const leaves = rows.map(({ student: { enrollments, ...student }, reviewer, concerns, ...leave }) => {
     const cls = enrollments[0]?.class;
     return {
       ...leave,
       student: { ...student, className: cls?.name ?? null, homeroomName: cls?.homeroomTeacher?.name ?? null },
       reviewerName: reviewer ? userDisplayName(reviewer) : null,
+      concerns: concerns.map((c) => ({ teacherId: c.teacherId, teacherName: c.teacher.name, note: c.note })),
       // Diformat di server dengan zona waktu sekolah; #lib/server/config.js tidak bisa dipakai di browser.
       createdText: formatDate(leave.createdAt, config.timezone, { weekday: undefined, month: "short", year: undefined }),
     };

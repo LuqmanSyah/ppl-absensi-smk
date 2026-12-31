@@ -3,7 +3,7 @@
 // I4-16: lampiran surat (opsional, wajib untuk sakit panjang) bisa dikirim bersama pengajuan, atau disusulkan dan
 // diganti selama pengajuan belum dikonfirmasi.
 import { fail } from "@sveltejs/kit";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { dbDate } from "#lib/academic.js";
 import { fieldError, invalidForm, type FormState } from "#lib/forms.js";
 import { parseId } from "#lib/params.js";
@@ -17,9 +17,11 @@ import {
   writeUpload,
 } from "#lib/server/attachments.js";
 import { logAudit } from "#lib/server/audit.js";
+import { isExclusionViolation } from "#lib/server/db-errors.js";
 import { requireRole } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { getHomeroomTeacher } from "#lib/server/homeroom.js";
+import { lockStudentLeaves } from "#lib/server/leave-lock.js";
 import { found } from "#lib/server/params.js";
 import { getStudentClassOn } from "#lib/server/queries/academic.js";
 import { leaveAttachments, leaveRequests } from "#lib/server/schema.js";
@@ -29,6 +31,7 @@ import { LEAVE_MAX_BACKDATE_DAYS, LEAVE_MAX_DAYS, leaveSchema } from "#lib/valid
 import type { Actions, PageServerLoad } from "./$types";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const OVERLAP_MESSAGE = "Sudah ada pengajuan lain yang menunggu atau disetujui pada tanggal tersebut.";
 
 async function requireStudent(locals: App.Locals) {
   const user = requireRole(locals, "STUDENT");
@@ -108,7 +111,9 @@ export const actions: Actions = {
           "dateFrom",
           overlap.type === "DISPENSASI"
             ? "Anda sudah mendapat dispensasi pada tanggal tersebut."
-            : "Sudah ada pengajuan lain yang menunggu atau disetujui pada tanggal tersebut.",
+            : overlap.type === "PKL"
+              ? "Pada tanggal tersebut Anda tercatat sedang PKL, jadi tidak perlu mengajukan izin."
+              : OVERLAP_MESSAGE,
           formData,
         ),
       );
@@ -130,6 +135,7 @@ export const actions: Actions = {
     let leaveId: number;
     try {
       leaveId = await db.transaction(async (tx) => {
+        await lockStudentLeaves(tx, [studentId]);
         const [leave] = await tx
           .insert(leaveRequests)
           .values({ studentId, type: data.type, dateFrom: from, dateTo: to, reason: data.reason, createdBy: user.id })
@@ -141,6 +147,9 @@ export const actions: Actions = {
       });
     } catch (err) {
       if (fileName) await removeFile(fileName);
+      // Dua kiriman bersamaan sama-sama lolos pemeriksaan di atas; aturan di database menolak yang kedua.
+      if (isExclusionViolation(err, "leave_requests_no_overlap"))
+        return fail(400, fieldError("dateFrom", OVERLAP_MESSAGE, formData));
       throw err;
     }
     await logAudit({
@@ -170,7 +179,15 @@ export const actions: Actions = {
 
     // Lampirannya ikut dihapus: baris lewat ON DELETE CASCADE, filenya di sini.
     const fileName = await attachmentFileOf(leave.id);
-    await db.delete(leaveRequests).where(eq(leaveRequests.id, leave.id));
+    // Status diperiksa lagi saat menghapus: wali kelas bisa saja menyetujui di antara pemeriksaan di atas dan baris
+    // ini, dan izin yang sudah disetujui tidak boleh ikut terhapus (bug lama MG-14).
+    const deleted = await db
+      .delete(leaveRequests)
+      .where(and(eq(leaveRequests.id, leave.id), eq(leaveRequests.status, "PENDING")))
+      .returning({ id: leaveRequests.id });
+    if (deleted.length === 0) {
+      return fail(400, { message: "Pengajuan yang sudah diproses tidak bisa dibatalkan." } satisfies FormState);
+    }
     if (fileName) await removeFile(fileName);
     await logAudit({ userId: user.id, action: "LEAVE_CANCEL", entity: "leave_requests", entityId: leave.id });
     return { success: true, message: "Pengajuan dibatalkan." } satisfies FormState;
@@ -192,7 +209,11 @@ export const actions: Actions = {
     if (!file.ok) return fail(400, fieldError("attachment", file.error, formData));
     if (!file.upload) return fail(400, fieldError("attachment", "Pilih foto atau file PDF surat.", formData));
 
-    const { replaced } = await saveAttachment(leave.id, file.upload, user.id);
+    const result = await saveAttachment(leave.id, file.upload, user.id);
+    if (!result.saved) {
+      return fail(400, { message: "Lampiran hanya bisa diubah selama pengajuan belum dikonfirmasi." } satisfies FormState);
+    }
+    const { replaced } = result;
     await logAudit({
       userId: user.id,
       action: replaced ? "LEAVE_ATTACHMENT_REPLACE" : "LEAVE_ATTACHMENT_ADD",

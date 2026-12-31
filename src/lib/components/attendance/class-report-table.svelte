@@ -1,23 +1,34 @@
 <script lang="ts" module>
   /** Arti kolom yang tidak jelas dari namanya. Ditaruh di bagian lipat agar tidak memenuhi layar. */
+  /** D-28: arti kolom rekap harian (absen harian wali kelas). */
+  const DAILY_NOTES: [string, string][] = [
+    ["Hadir, Terlambat", "Absen pagi. Terlambat jika lewat dari jam masuk ditambah batas terlambat."],
+    ["Menunggu", "Tidak absen pagi dan izinnya belum dikonfirmasi wali kelas. Menjadi Alpa jika ditolak."],
+    ["Alpa", "Absen harian dibuka, tetapi siswa tidak absen pagi dan tidak ada izin, sakit, dispensasi, atau PKL."],
+    ["Tidak absen pulang", "Absen pagi tetapi tidak absen pulang. Tidak mengurangi persentase."],
+    ["Kehadiran", "(Hadir + Terlambat + Dispensasi) dibagi jumlah hari absen harian dibuka, tanpa hari PKL."],
+  ];
+
   const COLUMN_NOTES: [string, string][] = [
     ["Menunggu", "Tidak absen dan izinnya belum dikonfirmasi wali kelas. Menjadi Alpa jika ditolak."],
     ["Alpa", "Tidak absen dan tidak ada izin, sakit, atau dispensasi."],
     ["Tidak selesai", "Hadir tetapi tidak absen selesai. Tidak mengurangi persentase."],
     ["Manual", "Kehadiran yang ditandai guru."],
-    ["Kehadiran", "(Hadir + Terlambat + Dispensasi) dibagi jumlah sesi."],
+    ["PKL", "Pelajaran saat siswa PKL. Tidak dihitung hadir maupun tidak hadir. Kolom ini hanya muncul jika ada siswa PKL."],
+    ["Kehadiran", "(Hadir + Terlambat + Dispensasi) dibagi jumlah sesi, tanpa sesi saat PKL."],
     [
       "Hari izin, Hari sakit",
       "Dihitung per hari untuk rapor: hari sekolah kelas itu yang tertutup izin/sakit yang disetujui, tanpa hari libur dan tanpa hari siswa tetap hadir.",
     ],
   ];
 
-  const COLS = [
+  const BASE_COLS = [
     "Hadir",
     "Terlambat",
     "Izin",
     "Sakit",
     "Dispensasi",
+    "PKL",
     "Menunggu",
     "Alpa",
     "Tidak selesai",
@@ -51,6 +62,15 @@
   } = $props();
 
   const t = $derived(report.totals);
+  // D-27: kolom PKL hanya muncul jika ada siswa PKL pada periode ini, supaya tabel biasa tetap muat di laptop.
+  const hasPkl = $derived(t.PKL > 0);
+  // D-28: rekap harian tidak punya kolom per hari (Izin dan Sakit sudah per hari), dan absen keduanya disebut absen pulang.
+  const daily = $derived(report.kind === "HARIAN");
+  const COLS = $derived(
+    BASE_COLS.filter((c) => (hasPkl || c !== "PKL") && !(daily && c.startsWith("Hari "))).map((c) =>
+      daily && c === "Tidak selesai" ? "Tidak absen pulang" : c,
+    ),
+  );
   const percent = (value: number | null) => (value === null ? "-" : `${value}%`);
 
   let query = $state("");
@@ -76,11 +96,16 @@
   function extraStats(c: Counts) {
     return [
       { label: "Dispensasi", value: c.DISPENSASI },
+      ...(hasPkl ? [{ label: "PKL", value: c.PKL }] : []),
       { label: "Menunggu", value: c.MENUNGGU },
-      { label: "Tidak selesai", value: c.tidakSelesai },
+      { label: daily ? "Tidak pulang" : "Tidak selesai", value: c.tidakSelesai },
       { label: "Manual", value: c.manual },
-      { label: "Hari izin", value: c.hariIzin },
-      { label: "Hari sakit", value: c.hariSakit },
+      ...(daily
+        ? []
+        : [
+            { label: "Hari izin", value: c.hariIzin },
+            { label: "Hari sakit", value: c.hariSakit },
+          ]),
     ];
   }
 </script>
@@ -119,7 +144,7 @@
     </div>
   {/if}
 
-  <!-- Tampilan HP: kartu vertikal ringkas agar tidak perlu menggeser 14 kolom ke samping. -->
+  <!-- Tampilan HP: kartu vertikal ringkas agar tidak perlu menggeser 14 (atau 15) kolom ke samping. -->
   <div class="flex flex-col gap-3 md:hidden">
     {#if report.rows.length === 0}
       <div class="surface px-4 py-8 text-center text-sm text-muted-foreground">Tidak ada siswa aktif di kelas ini.</div>
@@ -243,7 +268,7 @@
     {/if}
   </div>
 
-  <!-- Tampilan desktop/web: tabel 14 kolom utuh (tidak diubah strukturnya). -->
+  <!-- Tampilan desktop/web: tabel 14 (atau 15) kolom utuh (tidak diubah strukturnya). -->
   <div class="surface hidden overflow-x-auto md:block">
     <Table>
       <TableHeader class="bg-muted/40">
@@ -252,7 +277,7 @@
           <TableHead class="align-bottom font-semibold">Nama</TableHead>
           {#each COLS as c (c)}
             <!-- Kolom per hari (PU-11) dipisah garis dari kolom per sesi. Judul dua kata ("Tidak selesai") boleh
-                 terlipat, supaya keempat belas kolom muat di layar laptop tanpa digeser. -->
+                 terlipat, supaya semua kolom muat di layar laptop tanpa digeser. -->
             <TableHead class="text-right align-bottom font-semibold whitespace-normal {c === 'Hari izin' ? 'border-l' : ''}">
               {c}
             </TableHead>
@@ -277,17 +302,22 @@
           {@const flagged = attention && needsAttention(r.counts, attention).length > 0}
           <TableRow class="hover:bg-muted/30">
             <TableCell class="font-mono text-muted-foreground">{r.nis}</TableCell>
+            <!-- Tanda "Perlu perhatian" di bawah nama, bukan di sampingnya, supaya kolom Nama tidak melebar dan kolom
+                 Kehadiran tetap terlihat tanpa menggeser tabel. -->
             <TableCell>
-              <a href={studentHref(r.id)} class="inline-flex items-center font-medium underline-offset-4 hover:underline">
-                {r.name}
-              </a>{#if flagged}<Badge
-                  variant="outline"
-                  class="ml-2 border-warning/40 bg-warning/15 text-[color-mix(in_oklch,var(--warning),black_22%)] dark:text-warning"
-                >
-                  Perlu perhatian
-                </Badge>{:else if attention}<Badge variant="outline" class="ml-2 border-success/30 bg-success/10 text-success">
-                  Normal
-                </Badge>{/if}
+              <div class="flex flex-col items-start gap-1">
+                <a href={studentHref(r.id)} class="font-medium underline-offset-4 hover:underline">{r.name}</a>
+                {#if flagged}
+                  <Badge
+                    variant="outline"
+                    class="border-warning/40 bg-warning/15 text-[color-mix(in_oklch,var(--warning),black_22%)] dark:text-warning"
+                  >
+                    Perlu perhatian
+                  </Badge>
+                {:else if attention}
+                  <Badge variant="outline" class="border-success/30 bg-success/10 text-success">Normal</Badge>
+                {/if}
+              </div>
             </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.HADIR}</TableCell>
             <TableCell
@@ -302,6 +332,7 @@
               {r.counts.SAKIT}
             </TableCell>
             <TableCell class="text-right tabular-nums">{r.counts.DISPENSASI}</TableCell>
+            {#if hasPkl}<TableCell class="text-right tabular-nums">{r.counts.PKL}</TableCell>{/if}
             <TableCell class="text-right tabular-nums">{r.counts.MENUNGGU}</TableCell>
             <TableCell class="text-right tabular-nums {r.counts.ALPA > 0 ? 'font-semibold text-destructive' : ''}">
               {r.counts.ALPA}
@@ -311,8 +342,10 @@
             <TableCell class="text-right font-semibold tabular-nums {flagged ? 'text-destructive' : ''}">
               {percent(r.counts.percent)}
             </TableCell>
-            <TableCell class="border-l text-right tabular-nums">{r.counts.hariIzin}</TableCell>
-            <TableCell class="text-right tabular-nums">{r.counts.hariSakit}</TableCell>
+            {#if !daily}
+              <TableCell class="border-l text-right tabular-nums">{r.counts.hariIzin}</TableCell>
+              <TableCell class="text-right tabular-nums">{r.counts.hariSakit}</TableCell>
+            {/if}
           </TableRow>
         {/each}
       </TableBody>
@@ -320,12 +353,14 @@
         <TableFooter class="bg-muted/35 font-semibold">
           <TableRow>
             <TableCell colspan={2}>Total</TableCell>
-            {#each [t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, t.MENUNGGU, t.ALPA, t.tidakSelesai, t.manual] as v, i (i)}
+            {#each [t.HADIR, t.TERLAMBAT, t.IZIN, t.SAKIT, t.DISPENSASI, ...(hasPkl ? [t.PKL] : []), t.MENUNGGU, t.ALPA, t.tidakSelesai, t.manual] as v, i (i)}
               <TableCell class="text-right tabular-nums">{v}</TableCell>
             {/each}
             <TableCell class="text-right tabular-nums">{percent(t.percent)}</TableCell>
-            <TableCell class="border-l text-right tabular-nums">{t.hariIzin}</TableCell>
-            <TableCell class="text-right tabular-nums">{t.hariSakit}</TableCell>
+            {#if !daily}
+              <TableCell class="border-l text-right tabular-nums">{t.hariIzin}</TableCell>
+              <TableCell class="text-right tabular-nums">{t.hariSakit}</TableCell>
+            {/if}
           </TableRow>
         </TableFooter>
       {/if}
@@ -339,9 +374,13 @@
       Arti tiap kolom
     </summary>
     <div class="surface flex flex-col gap-3 p-4">
-      <p>Kolom Hadir sampai Manual dihitung per pelajaran (sesi absensi).</p>
+      <p>
+        {daily
+          ? "Kolom Hadir sampai Manual dihitung per hari, dari absen harian yang dibuka wali kelas. Rekap per pelajaran ada di tab Per pelajaran."
+          : "Kolom Hadir sampai Manual dihitung per pelajaran (sesi absensi)."}
+      </p>
       <dl class="flex flex-col gap-2">
-        {#each COLUMN_NOTES as [term, note] (term)}
+        {#each daily ? DAILY_NOTES : COLUMN_NOTES as [term, note] (term)}
           <div class="sm:flex sm:gap-3">
             <dt class="font-medium sm:w-40 sm:shrink-0">{term}</dt>
             <dd class="text-muted-foreground">{note}</dd>

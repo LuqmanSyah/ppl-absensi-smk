@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import {
   SCHOOL,
+  absenUrl,
   db,
   ensureClass,
   ensureLiveSchedule,
@@ -250,6 +251,7 @@ test("W-02 izin siswa dikonfirmasi wali kelasnya, bukan guru lain", async ({ pag
   await expect(row).toContainText("Mengantar orang tua");
   await row.getByRole("button", { name: "Setujui" }).click();
   await expect(page.getByRole("row", { name: /Masukan 3/ })).toHaveCount(0);
+  await expect(page.getByTestId("flash-message")).toContainText(/Masukan 3 \(.+\) disetujui\./);
 
   const [leave] = await db<{ status: string; reviewer: string }>(
     "SELECT l.status, u.username AS reviewer FROM leave_requests l JOIN users u ON u.id = l.reviewed_by WHERE l.student_id = $1",
@@ -452,7 +454,7 @@ test("K-02 sesi kegiatan dibuka penanggung jawab dan dicatat terpisah dari rekap
     "SELECT s.id, s.qr_token FROM attendance_sessions s JOIN school_events e ON e.id = s.event_id WHERE e.name = 'E2E Class Meeting'",
   );
   const student = await studentPage(browser, NIS[1]);
-  await student.goto(`/siswa/absen?t=${session.qr_token}`);
+  await student.goto(absenUrl(session.id, session.qr_token));
   await expect(student.getByTestId("attendance-status")).toContainText("Absen masuk berhasil");
 
   await page.reload();
@@ -465,6 +467,22 @@ test("K-02 sesi kegiatan dibuka penanggung jawab dan dicatat terpisah dari rekap
   await expect(page.getByTestId("report-meta")).toContainText("1 sesi");
   await page.getByRole("link", { name: "Masukan 2" }).click();
   await expect(page.getByTestId("event-history")).toContainText("E2E Class Meeting");
+
+  // D-20: dashboard juga hanya menjumlahkan sesi pelajaran. Sesi kegiatan tetap tampil di tabel, bertanda Kegiatan.
+  const [expected] = await db<{ hadir: number; lessons: number; events: number }>(
+    `SELECT (SELECT count(*)::int FROM attendance a JOIN attendance_sessions s ON s.id = a.session_id
+              WHERE s.session_date = $1 AND s.event_id IS NULL AND a.status = 'HADIR') AS hadir,
+            (SELECT count(*)::int FROM attendance_sessions WHERE session_date = $1 AND event_id IS NULL) AS lessons,
+            (SELECT count(*)::int FROM attendance_sessions WHERE session_date = $1 AND event_id IS NOT NULL) AS events`,
+    [today],
+  );
+  await page.goto("/admin");
+  const stats = page.getByTestId("today-stats");
+  await expect(stats.getByText("Hadir", { exact: true }).locator("..")).toContainText(String(expected.hadir));
+  const stat = (label: string) => stats.locator("div", { has: page.getByText(label, { exact: true }) }).locator("dd");
+  await expect(stat("Sesi pelajaran hari ini")).toHaveText(String(expected.lessons));
+  await expect(stat("Sesi kegiatan hari ini")).toHaveText(String(expected.events));
+  await expect(page.getByRole("row", { name: /Kegiatan: E2E Class Meeting/ })).toContainText("Kegiatan");
 
   await page.goto("/admin/kalender");
   await page.getByRole("link", { name: "E2E Class Meeting" }).click();
@@ -527,6 +545,9 @@ test.describe("Guru BK", () => {
     await login(page, "guru2", undefined, "/guru");
     await page.goto(`/guru/kelas?kelas=${encodeURIComponent(BK_CLASS)}&dari=${shiftDate(today, -10)}&sampai=${today}`);
     await expect(page.getByRole("row", { name: /Siswa BK/ })).toContainText("Perlu perhatian");
+    // Tanda "Perlu perhatian" ada di bawah nama, jadi di layar laptop tabel tidak perlu digeser untuk melihat Kehadiran.
+    const scroller = page.getByRole("table").locator("..");
+    expect(await scroller.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await page.goto(`/guru/kelas/siswa/${bkStudentId}`);
     await expect(page.getByTestId("counseling-notes")).toContainText("Pemanggilan siswa dan orang tua");
     await logout(page);

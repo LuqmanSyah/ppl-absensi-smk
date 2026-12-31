@@ -1,8 +1,13 @@
-# Rencana Migrasi ke SvelteKit dan Drizzle
+# Arsip: Migrasi ke SvelteKit dan Drizzle (MG-01 sampai MG-20)
 
-Dokumen ini berisi rencana memindahkan aplikasi dari **Next.js + Prisma** ke **SvelteKit + Drizzle**. Bagian 1 sampai 3 bisa dibaca siapa saja. Bagian 4 dan seterusnya adalah rincian teknis untuk programmer.
+Dokumen ini berisi rencana dan catatan pemindahan aplikasi dari **Next.js + Prisma** ke **SvelteKit + Drizzle**. Bagian 1 sampai 3 bisa dibaca siapa saja. Bagian 4 dan seterusnya adalah rincian teknis untuk programmer.
 
-> **Status (6 Desember 2026):** Aplikasi Next.js sudah dihapus. Aplikasi SvelteKit sekarang ada di folder utama, dan seluruh tes E2E (144 tes) lulus di sana (MG-18). Ke-63 halaman sudah dipindah dan dibandingkan dengan aplikasi lama (MG-16), dan struktur database diatur Drizzle (MG-17). Keenam usulan di bagian 2 sudah disetujui (D-16). Yang belum: uji di HP sungguhan (MG-16), serta pengukuran sebelum dan sesudah (MG-01 dan MG-19). Aplikasi lama tetap bisa diukur dari commit `ba8ba77` (bagian 10, MG-01). Semua pekerjaan masih di branch `feat/migrasi-sveltekit-kerangka`.
+> **Arsip.** Migrasi selesai 6 Desember 2026 dan digabung ke `main` lewat PR #20. Aplikasi Next.js sudah dihapus, dan seluruh tes E2E lulus di aplikasi SvelteKit. Dokumen ini disimpan sebagai catatan sejarah dan bahan belajar.
+>
+> - **Yang masih berlaku** sudah dipindah ke `../6-catatan-programmer.md`: aturan kerja (dulu bagian 8 nomor 5, 6, 7, dan 9) dan jebakan (dulu bagian 11).
+> - **Yang belum dikerjakan**, yaitu pengukuran sebelum dan sesudah (MG-01 dan MG-19), ada di `../2-pekerjaan.md`. Aplikasi lama tetap bisa diukur dari commit `ba8ba77` (bagian 10, MG-01).
+> - **Uji di HP sungguhan** (bagian dari MG-16) tidak dijalankan terpisah, karena sudah tercakup di T-02.
+> - Nama file dokumen di bawah ditulis dari folder `docs/`. Misalnya `2-pekerjaan.md` berarti `docs/2-pekerjaan.md`.
 >
 > **Dikerjakan sendiri.** Seluruh migrasi dikerjakan pemilik repo. Karena itu tiga langkah yang ditulis untuk tim tidak dijalankan: uji manual oleh anggota lain (MG-16), pengukuran di laptop anggota (MG-01 dan MG-19), dan pengumuman reset database ke tim (MG-18).
 >
@@ -218,35 +223,35 @@ POST /admin/kelas?/create   (form dengan use:enhance)
 
 ## 9. Daftar Pekerjaan
 
-Kode **MG** (migrasi). Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung ke `main`.
+Kode **MG** (migrasi). Status: `[ ]` belum, `[~]` sedang dikerjakan, `[x]` selesai dan sudah digabung ke `main`. Status di bawah diperbarui 11 Desember 2026, saat dokumen ini diarsipkan. MG-01 dan MG-19 dilanjutkan di `2-pekerjaan.md`.
 
 | Kode | Pekerjaan | Tes E2E terkait | Status |
 |---|---|---|---|
 | **Tahap 0: Persiapan** | | | |
 | MG-01 | Ukur kondisi sekarang: RAM, waktu siap, waktu buka halaman | | [~] |
-| MG-02 | Periksa daftar halaman di Lampiran A dan bagi ke anggota tim | | [~] |
+| MG-02 | Periksa daftar halaman di Lampiran A dan bagi ke anggota tim | | [x] |
 | **Tahap 1: Kerangka** | | | |
-| MG-03 | Buat proyek SvelteKit di `sveltekit/` | | [~] |
-| MG-04 | Skema Drizzle, koneksi database, dan pemeriksa otomatis | | [~] |
-| MG-05 | Salin kode yang tidak bergantung framework, beserta unit test-nya | | [~] |
-| MG-06 | Tampilan dasar: CSS, komponen, layout per peran, halaman sementara | `03` | [~] |
-| MG-07 | Login, sesi, hak akses, ganti password, audit log | `01`, `02`, `10` | [~] |
-| MG-08 | Tes E2E bisa dijalankan ke aplikasi baru | semua | [~] |
+| MG-03 | Buat proyek SvelteKit di `sveltekit/` | | [x] |
+| MG-04 | Skema Drizzle, koneksi database, dan pemeriksa otomatis | | [x] |
+| MG-05 | Salin kode yang tidak bergantung framework, beserta unit test-nya | | [x] |
+| MG-06 | Tampilan dasar: CSS, komponen, layout per peran, halaman sementara | `03` | [x] |
+| MG-07 | Login, sesi, hak akses, ganti password, audit log | `01`, `02`, `10` | [x] |
+| MG-08 | Tes E2E bisa dijalankan ke aplikasi baru | semua | [x] |
 | **Tahap 2: Modul** | | | |
-| MG-09 | Mapel dan jurusan (percobaan pertama, pembuat pola) | `19` | [~] |
-| MG-10 | Lokasi, guru, orang tua, akun Guru BK, pengaturan | `05`, `07`, `08` | [~] |
-| MG-11 | Tahun ajaran dan semester, kelas, kalender, jadwal | `06`, `19` | [~] |
-| MG-12 | Siswa dan riwayat kelas, impor siswa, kenaikan kelas | `04`, `09`, `19` | [~] |
-| MG-13 | Sesi, absen siswa (QR dan GPS), absen selesai, absen manual, beranda guru dan siswa | `11`, `13`, `mobile` | [~] |
-| MG-14 | Izin, dispensasi, wali kelas, Guru BK | `12`, `15`, `16`, `18` | [~] |
-| MG-15 | Dashboard admin, laporan dan Excel, riwayat siswa, halaman orang tua | `14`, `17` | [~] |
+| MG-09 | Mapel dan jurusan (percobaan pertama, pembuat pola) | `19` | [x] |
+| MG-10 | Lokasi, guru, orang tua, akun Guru BK, pengaturan | `05`, `07`, `08` | [x] |
+| MG-11 | Tahun ajaran dan semester, kelas, kalender, jadwal | `06`, `19` | [x] |
+| MG-12 | Siswa dan riwayat kelas, impor siswa, kenaikan kelas | `04`, `09`, `19` | [x] |
+| MG-13 | Sesi, absen siswa (QR dan GPS), absen selesai, absen manual, beranda guru dan siswa | `11`, `13`, `mobile` | [x] |
+| MG-14 | Izin, dispensasi, wali kelas, Guru BK | `12`, `15`, `16`, `18` | [x] |
+| MG-15 | Dashboard admin, laporan dan Excel, riwayat siswa, halaman orang tua | `14`, `17` | [x] |
 | **Tahap 3: Peralihan** | | | |
-| MG-16 | Uji penerimaan: semua tes lulus, uji manual, uji HP, Excel dibandingkan | semua | [~] |
-| MG-17 | Migrasi database dan data contoh dipegang Drizzle | semua | [~] |
-| MG-18 | Aplikasi baru menggantikan aplikasi lama | semua | [~] |
+| MG-16 | Uji penerimaan: semua tes lulus, uji manual, uji HP, Excel dibandingkan | semua | [x] |
+| MG-17 | Migrasi database dan data contoh dipegang Drizzle | semua | [x] |
+| MG-18 | Aplikasi baru menggantikan aplikasi lama | semua | [x] |
 | **Tahap 4: Penutup** | | | |
 | MG-19 | Ukur ulang dan bandingkan dengan MG-01 | | [ ] |
-| MG-20 | Catatan belajar (diisi sepanjang migrasi) | | [~] |
+| MG-20 | Catatan belajar (diisi sepanjang migrasi) | | [x] |
 
 Nomor tes E2E mengacu ke nama file di `e2e/`, misalnya `19` berarti `19-iterasi-4-data-master.spec.ts`. Beberapa file tes (`15` sampai `19`) mencakup banyak modul, jadi baru lulus penuh setelah semua modulnya pindah. Sebelum itu, jalankan per tes dengan `npx playwright test -g "<nama tes>"`.
 
@@ -255,7 +260,7 @@ Nomor tes E2E mengacu ke nama file di `e2e/`, misalnya `19` berarti `19-iterasi-
 | Ditemukan di | Bug | Akibatnya bagi pengguna |
 |---|---|---|
 | MG-13 | Isi kartu hasil absen siswa disusun ke bawah (`flex flex-col`), sehingga setiap potongan teks dan setiap huruf tebal menjadi baris sendiri. **Sudah diperbaiki:** setiap kalimat dibungkus `<p>` di `attendance-flow.svelte` | Kalimat "Matematika, tercatat pukul **07:05**. Status: **Hadir**." terpecah menjadi lima baris berjarak. Siswa harus membaca potongan-potongan |
-| MG-14 | Pembatalan izin oleh siswa memeriksa status "menunggu", lalu menghapus pengajuannya di langkah terpisah. Perbaikannya: hapus dengan syarat status masih menunggu, seperti konfirmasi izin | Jika wali kelas menyetujui tepat di antara kedua langkah itu, izin yang sudah disetujui ikut terhapus. Sangat jarang terjadi |
+| MG-14 | Pembatalan izin oleh siswa memeriksa status "menunggu", lalu menghapus pengajuannya di langkah terpisah. **Sudah diperbaiki 11 Desember 2026:** pengajuan hanya dihapus jika statusnya masih menunggu, seperti konfirmasi izin. Tesnya `MG14` di `e2e/21-uji-pengguna-nakal.spec.ts` | Jika wali kelas menyetujui tepat di antara kedua langkah itu, izin yang sudah disetujui ikut terhapus. Sangat jarang terjadi |
 | MG-16 | Tautan dan tombol form yang memakai `buttonVariants(...)` langsung, tanpa `<Button>`, tidak membuang kelas yang bertabrakan. Varian outline kehilangan garis tepinya, dan tombol kecil (`sm`) mendapat ikon lebih besar dan sudut lebih bulat. Di aplikasi baru ditiru dengan `legacyButtonVariants` (catatan MG-16). **Sudah diperbaiki:** semua memakai `buttonVariants` biasa, `legacyButtonVariants` dihapus, dan garis tepi tombol outline dipertegas (`border-input`) | Tombol yang seharusnya sama terlihat berbeda. Misalnya "Impor CSV", "Tambah beberapa kelas", dan "Unduh template CSV" tampil tanpa garis tepi, sedangkan tombol outline lain bergaris tepi |
 
 ## 10. Rincian Pekerjaan
@@ -479,86 +484,7 @@ Setiap modul memindahkan halaman di Lampiran A, query-nya, dan action-nya. Query
 
 ## 11. Jebakan yang Sudah Diketahui
 
-**SvelteKit**
-
-| Jebakan | Akibat jika terlewat | Cara menangani |
-|---|---|---|
-| Pemeriksaan peran di `+layout.server.ts` tidak ikut berjalan untuk action | Pengguna dengan peran lain bisa mengirim form | `requireRole` di setiap action (aturan 8 nomor 5) |
-| Nilai turunan ditulis dengan `const x = data.y` | Tampilan tidak berubah setelah data dimuat ulang | Pakai `$derived(...)` |
-| Library browser (`html5-qrcode`, kamera, GPS) ikut jalan di server saat render | Error saat halaman dibuka | Import dinamis di dalam `onMount` |
-| Tautan unduhan Excel ditangani router | Unduhan gagal atau halaman kosong | Atribut `download` pada tautannya, seperti di aplikasi lama. Router melewatkan tautan dengan atribut itu |
-| CSRF selalu aktif di SvelteKit 3. Tanpa `ORIGIN`, `adapter-node` menganggap alamatnya `https`, juga di `localhost` | Semua form ditolak di `npm start` dengan "Cross-site POST form submissions are forbidden" | Isi `ORIGIN` dengan alamat yang dibuka di browser (`localhost` atau alamat tunnel), atau pakai `PROTOCOL_HEADER` dan `HOST_HEADER`. Saat `npm run dev` pemeriksaan ini tidak berjalan |
-| `redirect` setelah POST memakai kode yang salah | Browser mengulang POST | `redirect(303, ...)` |
-| Form dikosongkan setelah berhasil, sedangkan isian saat gagal hanya kembali jika dikirim | Isian hilang saat ada error | Kembalikan `values` di `fail()` |
-| Daftar `{#each}` tanpa kunci | Isian di baris yang salah setelah daftar berubah | `{#each rows as row (row.id)}` |
-| Banyak contoh di internet masih untuk SvelteKit 2 (`$lib`, `svelte.config.js`, `$app/stores`, `$app/environment`, tipe `Handle` dan `SubmitFunction` dari `@sveltejs/kit`) | Kode tidak jalan di versi 3 | Ikuti dokumentasi versi 3: `#lib`, `vite.config.ts`, `$app/state`, `$app/env`, `Handle` dari `@sveltejs/kit/hooks`, `SubmitFunction` dari `$app/forms` |
-| `<title>` di `<svelte:head>` tidak dikembalikan saat pindah halaman | Judul tab masih "Masuk" setelah login | Judul diisi lewat `load` (`{ title: "Masuk" }`) dan disusun di `routes/+layout.svelte` |
-| Form dikirim sebelum JavaScript halaman selesai dimuat | Hasilnya tidak muncul, karena `use:enhance` belum aktif | Hasil kiriman biasa ada di `page.form`. `ActionForm` membacanya jika alamat halaman menunjuk ke action form itu |
-| Fitur eksperimen (remote functions, `await` di komponen) | Bisa berubah tanpa pemberitahuan | Tidak dipakai (aturan 8 nomor 6) |
-| `use:enhance` mengosongkan form dulu, baru memuat ulang data | Form yang tetap tampil setelah simpan (misalnya Pengaturan) sempat menampilkan nilai lama. Isian yang dirender di browser tanpa `defaultValue` menjadi kosong | `ActionForm` memuat ulang data dulu (`update({ reset: false })`), baru mengosongkan form. Isian diberi `defaultValue` |
-| Form berisi isian file tanpa `enctype="multipart/form-data"` | Saat `npm run dev` muncul error. Tanpa JavaScript, file tidak ikut terkirim | `<ActionForm enctype="multipart/form-data">` dan `FileField` |
-| `adapter-node` menolak kiriman di atas 512 KB (`BODY_SIZE_LIMIT`) sebelum action berjalan | File impor yang sedikit di atas 512 KB, atau lampiran izin, mendapat halaman error, bukan pesan "Ukuran ... maksimal ..." | `BODY_SIZE_LIMIT=3M` di `.env` (contohnya di `.env.example`): lampiran 2 MB ditambah isian lain. Dulu `1M`, dinaikkan untuk lampiran izin (I4-16) |
-| Komponen `Input` dari `ui/` dipakai untuk isian file | Error "Failed to set the 'value' property" saat memilih file, karena `Input` mengikat `value` | Pakai `FileField`, atau `<input type="file">` biasa seperti di `attachment-field.svelte` |
-| `bind:ref` (atau prop lain yang ditulis `$bindable(nilaiBawaan)`, seperti `ref` di komponen `ui/`) diikat ke variabel yang awalnya `undefined` | Halaman error 500 (`props_invalid_value`) | Beri nilai awal: `let input = $state<HTMLInputElement \| null>(null)` |
-| Alamat action `?/promote` menggantikan seluruh query di alamat halaman (`?ke=5`) | Action tidak tahu tahun ajaran tujuan yang sedang dibuka | Kirim lewat isian tersembunyi, misalnya `targetYearId` |
-| `new Set()` atau `new Map()` yang diubah isinya di komponen | `npm run lint` gagal (`svelte/prefer-svelte-reactivity`). Perubahan isinya tidak diketahui Svelte | `SvelteSet` atau `SvelteMap` dari `svelte/reactivity`. Untuk hitungan sementara, tulis tanpa mengubah isi Set |
-| `invalidateAll`, `pushState`, `replaceState`, dan opsi `replaceState` di `goto` sudah usang (*deprecated*) sejak SvelteKit 3.5 | Akan dihapus di versi berikutnya. Banyak contoh di internet masih memakainya | `refreshAll()`, dan `goto(alamat, { shallow: true, replace: true })` |
-| Server Action yang dipanggil langsung dari kode, misalnya kiriman absen setelah lokasi GPS didapat | Tidak ada padanan yang stabil. Remote functions masih eksperimen | Form action biasa yang dikirim dengan `fetch` dan dibaca dengan `deserialize` (contohnya di catatan MG-13) |
-| Snippet ditulis di dalam isi komponen lain | `npm run check` gagal: snippet itu dianggap props komponen tersebut | Tulis isinya langsung, atau letakkan snippet di luar komponen |
-| `goto("/alamat")` ditulis langsung | `npm run lint` gagal (`svelte/no-navigation-without-resolve`) | `goto(resolve("/alamat"))`, dengan `resolve` dari `$app/paths` |
-| Baris baru di antara dua tag. JSX membuangnya, Svelte menjadikannya satu spasi | Teks berbeda dari aplikasi lama, misalnya ada spasi yang dulu tidak ada | Jika di aplikasi lama tanpa spasi, tulis tag-tagnya bersambung. Prettier memecahnya lagi ke baris baru, jadi beri `<!-- prettier-ignore -->` di atasnya |
-| Alamat di QR diambil dari `url.origin`. Saat `npm run dev`, isinya selalu `http://` ditambah host yang diminta | Dibuka lewat tunnel, QR berisi alamat `http://`, bukan `https://` | Isi `APP_URL` dengan alamat tunnel. Saat `npm start`, `ORIGIN` sudah berisi alamat tunnel, jadi QR sudah benar |
-| Setelah form `?/nama` berhasil, `update()` dari `use:enhance` pindah ke alamat action tanpa `?/nama` (perilaku baru SvelteKit 3.5). Alamat itu sudah kehilangan query halaman, misalnya `?dari=...&sampai=...` | Pilihan di halaman kembali ke bawaan. Pesan hasil di `ActionForm` hilang, karena dibuang `afterNavigate` | `update({ navigate: false })`, seperti di `ActionForm` dan `ConfirmActionButton`. Alamat tidak berubah, sama dengan Server Action |
-| `load` halaman mengembalikan `title` untuk judul di isi halaman | Judul tab browser ikut berubah, karena layout utama menyusunnya dari `page.data.title` | Pakai nama lain, misalnya `heading` |
-| Komponen mengimpor kode yang membaca `process.env`, misalnya pengaturan zona waktu sekolah | Halaman rusak di browser, karena `process` hanya ada di server | Simpan kode itu di `#lib/server/`, supaya build gagal jika terbawa ke browser. Teks yang membutuhkannya disusun di `load` |
-| `proxy.ts` mengalihkan dengan kode 307 (bawaan `NextResponse.redirect()`), sedangkan contoh SvelteKit memakai 303 | Kode status berbeda dari aplikasi lama. Tes R-05 gagal | Di `hooks.server.ts`: 307 untuk GET, 303 untuk kiriman form. Pemeriksaan di `+server.ts` tidak sempat berjalan, karena hook mengalihkan lebih dulu |
-
-**Tampilan** (ditemukan dengan membandingkan screenshot kedua aplikasi, MG-16)
-
-| Jebakan | Akibat jika terlewat | Cara menangani |
-|---|---|---|
-| Svelte membuang spasi di awal isi blok `{#if}` dan `{:else}`. JSX menyimpan `{" · "}` | Teks menempel, misalnya "3 jadwal· Lihat daftar siswa" | Jika semua cabang diawali spasi, tulis spasinya sebelum `{#if}`. Jika hanya satu cabang, tulis `{" · "}` di dalam blok, dan matikan aturan lint `svelte/no-useless-mustaches` untuk baris itu |
-| `buttonVariants` di shadcn-svelte (tailwind-variants) selalu membuang kelas yang bertabrakan. Di shadcn React (cva), itu hanya terjadi di dalam `<Button>` | Tautan berbentuk tombol tampil berbeda dari aplikasi lama: garis tepi muncul, ikon dan sudut tombol kecil berubah | Selama migrasi ditiru dengan `legacyButtonVariants`. Setelah peralihan diganti `buttonVariants` biasa (bug lama MG-16 di bagian 9) |
-| Kelas tambahan ditulis bersambung setelah `selectClassName`, misalnya `"{selectClassName} w-auto"`. Kelas tidak digabung, jadi urutan CSS yang menentukan | `w-full` bawaan menang: filter di halaman daftar memanjang satu baris penuh, bertumpuk ke bawah | `cn(selectClassName, "w-auto")` |
-| `@lucide/svelte` terbaru lebih baru dari `lucide-react` di aplikasi lama | 3 dari 55 ikon tergambar berbeda | Pakai versi yang sama, 1.67.0 |
-| `next/font` diam-diam menambah *preload* file font dan font cadangan yang ukurannya disetel. `@fontsource` hanya menyediakan file font | Teks di dalam `<select>` 1 piksel lebih rendah di Chrome. Saat koneksi lambat, tata letak bergeser ketika font selesai diunduh | Opsi `preload` di `resolve` (`hooks.server.ts`) untuk file font latin. Font cadangan di `app.css`, dengan angka dari CSS hasil build aplikasi lama |
-
-**Drizzle**
-
-| Jebakan | Akibat jika terlewat | Cara menangani |
-|---|---|---|
-| Penulisan bersarang di Prisma otomatis berada dalam satu transaksi | Data setengah jadi, misalnya akun tanpa data guru | Bungkus dengan `db.transaction` |
-| `@updatedAt` diisi oleh Prisma, bukan oleh database | Kolom tidak pernah berubah, tanpa error | `.$onUpdate()` |
-| Kolom jam dan tanggal bawaan Drizzle berupa teks | Hitungan jam pelajaran dan status Terlambat salah | Tipe kolom sendiri untuk jam, mode `date` untuk tanggal |
-| Waktu tersimpan atau terbaca dengan zona waktu yang salah | Jam absen bergeser 7 jam | Jalankan tes E2E juga dengan zona waktu server lain: `TZ=UTC npm run test:e2e`. Selama migrasi diperiksa dengan `db:dump` di dua zona waktu (MG-04). Skrip itu dihapus di MG-18 karena butuh Prisma |
-| Koordinat bawaan Drizzle berupa teks | Hitungan jarak GPS salah | `numeric` mode `number` |
-| Kode error berbeda (`P2002` menjadi `23505`, EXCLUDE menjadi `23P01`), dan dibungkus `DrizzleQueryError` | Pesan "data sudah ada" berubah menjadi halaman error | `db-errors.ts`, yang juga memeriksa `error.cause` |
-| Tanggal JavaScript dimasukkan langsung ke `` sql`...` `` | Tersimpan atau dibandingkan dengan jam lokal: bergeser 7 jam di WIB, tanpa error | Bandingkan lewat operator kolom, misalnya `gt(auditLogs.createdAt, tanggal)`, yang mengirim waktu UTC. Atau kirim `tanggal.toISOString()` |
-| `_count`, `some`, dan `none` tidak punya padanan langsung yang sama | Angka atau penyaringan di daftar salah | `db.$count`, subquery, filter relasi Drizzle 1.0, atau `exists` dan `notExists` |
-| `mode: "insensitive"` | Pencarian jadi membedakan huruf besar dan kecil | `ilike` |
-| Nilai `undefined` di `where`. Prisma melewatkannya, Drizzle 1.0 menolaknya | Halaman error 500: "Unexpected 'undefined' in filter value" | `EmptyFilter` dari `drizzle-orm`, atau kuncinya tidak ditulis |
-| Kolom tanggal dibandingkan langsung di `where` relational query, misalnya `sessionDate: tanggal` | `npm run check` gagal: nilai langsung hanya untuk angka, teks, dan boolean | `sessionDate: { eq: tanggal }` |
-| "Kolom kosong" ditulis `null` seperti di Prisma | Filter tidak sesuai | `{ isNull: true }` |
-| `findFirst` yang tidak menemukan data mengembalikan `undefined`, bukan `null` seperti Prisma | Nilai `undefined` ikut terkirim ke tampilan atau ke perbandingan `=== null` | Ubah dengan `?? null` jika nilainya dipakai lebih lanjut |
-| Filter bersama ditulis `as const` | `npm run check` gagal: daftar `OR` yang readonly ditolak | `as const` hanya pada nilai, misalnya `{ isNull: true as const }` |
-| Transaksi bentuk daftar | Tidak ada padanannya di Drizzle | Diubah ke bentuk fungsi |
-| `findMany` dan `count` Prisma memakai objek `where` yang sama, sedangkan `db.$count` hanya menerima kondisi SQL | Filter ditulis dua kali dan bisa berbeda, sehingga jumlah tidak cocok dengan daftar | Tulis filternya sekali sebagai fungsi SQL, pakai di `db.$count` dan di `findMany` lewat `where: { RAW: (t) => ... }`. Kolomnya diambil dari `t`, karena tabelnya diberi alias (`"d0"`) |
-| `update` dan `delete` di Drizzle tidak punya filter lewat relasi seperti `deleteMany` Prisma | Kode tidak bisa ditulis seperti versi lama | Subquery: `inArray(kolom, db.select({ id }).from(...).where(...))` |
-| Urutan hasil `returning` dari insert banyak baris tidak dijanjikan PostgreSQL | Id tertukar antarbaris, misalnya akun siswa A terhubung ke data siswa B | Cocokkan lewat kolom unik (NIS), bukan urutan baris |
-| EXCLUDE tidak bisa ditulis di skema Drizzle, dan `pull` membacanya sebagai index biasa | Riwayat kelas yang tumpang tindih tidak lagi ditolak database | SQL manual di migrasi. `push` hanya dengan `--explain`. `db:check-schema` melewati rencana penghapusan index-nya |
-| Drizzle 1.0 masih RC | Perilaku berubah saat naik versi | Versi dikunci. Naik versi hanya dengan sengaja, setelah membaca catatan rilisnya |
-| Migrasi dikenali dari nama foldernya. Isi file tidak dibandingkan | Folder yang diganti namanya dijalankan lagi, lalu gagal (`already exists`). Isi yang diubah setelah dijalankan tidak pernah sampai ke database yang sudah menjalankannya, tanpa error | Migrasi yang sudah dijalankan tidak diubah. Perubahan selalu lewat migrasi baru (`npm run db:generate`) |
-| `drizzle-kit pull --init` untuk database lama | Yang dicatat migrasi baru hasil baca database, bukan migrasi milik proyek. EXCLUDE tidak ikut. Ditolak jika folder berisi lebih dari satu migrasi | `npm run db:baseline` |
-| `npm run db:migrate` ke database buatan Prisma | Gagal dengan `type "AttendanceMethod" already exists` | `npm run db:reset` jika isinya boleh hilang, `npm run db:baseline` jika harus tetap |
-
-**Lingkungan kerja**
-
-| Jebakan | Akibat | Cara menangani |
-|---|---|---|
-| Dua dev server dijalankan bersamaan, misalnya aplikasi lama dan baru selama migrasi | RAM habis | Jalankan satu per satu, dengan batas memori (aturan 8 nomor 7) |
-| Laptop memakai Node.js versi lama | SvelteKit 3 tidak mau jalan | Node.js 22.17 ke atas |
-| Perintah disimpan di variabel shell, misalnya `PSQL="docker exec ... psql"` lalu `$PSQL -c ...`, di zsh (bawaan macOS) | zsh tidak memecah isi variabel menjadi beberapa kata, jadi perintahnya tidak jalan. Pesan errornya mudah terlewat, dan perbandingan sesudahnya memakai data lama | Fungsi shell, atau tulis perintahnya langsung. Sebelum percaya hasil perbandingan, pastikan databasenya memang baru dibuat |
-| npm 12 tidak menjalankan skrip pemasangan paket | Muncul peringatan untuk `argon2` dan `esbuild` saat `npm install` | Abaikan. Keduanya sudah membawa file jadi, dan tetap jalan |
+Dipindah ke `6-catatan-programmer.md` bagian 2, supaya tetap diperbarui setelah migrasi selesai. Baris yang hanya berlaku selama migrasi (misalnya `legacyButtonVariants` dan versi ikon yang disamakan dengan aplikasi lama) tidak ikut dipindah. Isinya saat diarsipkan masih bisa dilihat lewat riwayat git: `git log -- docs/6-migrasi-sveltekit.md`.
 
 ## 12. Hasil Pengukuran
 

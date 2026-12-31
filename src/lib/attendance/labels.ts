@@ -7,7 +7,9 @@ import type { CounselingStatus, LeaveStatus } from "#lib/enums.js";
 export const EVENT_TYPE_LABEL = { LIBUR: "Libur", KEGIATAN: "Kegiatan" } as const;
 
 /** Jenis izin (dari leave-badge.tsx). */
-export const LEAVE_TYPE_LABEL = { IZIN: "Izin", SAKIT: "Sakit", DISPENSASI: "Dispensasi" } as const;
+export const LEAVE_TYPE_LABEL = { IZIN: "Izin", SAKIT: "Sakit", DISPENSASI: "Dispensasi", PKL: "PKL" } as const;
+/** Judul isian `reason` per jenis: alasan izin, nama kegiatan dispensasi, atau tempat PKL (D-27). */
+export const LEAVE_REASON_LABEL = { IZIN: "Alasan", SAKIT: "Alasan", DISPENSASI: "Kegiatan", PKL: "Tempat PKL" } as const;
 
 /** Rentang tanggal izin atau kegiatan: "3 Des 2026" atau "3 Des 2026 - 5 Des 2026". */
 export function formatLeaveRange(from: Date, to: Date) {
@@ -36,3 +38,8 @@ export const COUNSELING_STATUS_LABEL: Record<CounselingStatus, string> = { DIPRO
 /** Keterangan halaman rekap kelas (dari class-report-table.tsx). */
 export const REPORT_DESCRIPTION =
   "Rekap kehadiran tiap siswa dalam periode yang dipilih. Pilih nama siswa untuk melihat rinciannya.";
+
+/** D-28: jenis rekap dari `?jenis=`. Selain "harian" menjadi rekap per pelajaran. */
+export function parseReportKind(value: string | null): "KBM" | "HARIAN" {
+  return value === "harian" ? "HARIAN" : "KBM";
+}

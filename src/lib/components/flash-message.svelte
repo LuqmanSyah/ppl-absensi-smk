@@ -13,18 +13,20 @@
   import CircleCheck from "@lucide/svelte/icons/circle-check";
   import X from "@lucide/svelte/icons/x";
   import type { Flash } from "#lib/flash-format.js";
+  import { formSubmissions } from "#lib/components/form/submissions.svelte.js";
 
-  let shown = $state<(Flash & { pathname: string }) | null>(null);
+  /** `submission`: nomor kiriman form saat pesan muncul. Pesan disembunyikan begitu form lain dikirim. */
+  let shown = $state<(Flash & { pathname: string; submission: number }) | null>(null);
 
   $effect(() => {
     const flash = page.data.flash as Flash | null | undefined;
     if (!flash || flash.id === lastShownId) return;
     lastShownId = flash.id;
-    shown = { ...flash, pathname: page.url.pathname };
+    shown = { ...flash, pathname: page.url.pathname, submission: formSubmissions.latest };
   });
 </script>
 
-{#if shown && shown.pathname === page.url.pathname}
+{#if shown && shown.pathname === page.url.pathname && shown.submission === formSubmissions.latest}
   <div
     role="status"
     class="mb-6 flex items-start gap-3 rounded-xl border border-success/40 bg-success/10 p-4 text-base"

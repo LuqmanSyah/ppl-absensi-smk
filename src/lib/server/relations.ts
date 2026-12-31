@@ -20,6 +20,10 @@ export const relations = defineRelations(schema, (r) => ({
     createdLeaves: r.many.leaveRequests({ alias: "leave_created_by" }),
     reviewedLeaves: r.many.leaveRequests({ alias: "leave_reviewed_by" }),
     auditLogs: r.many.auditLogs(),
+    loginSessions: r.many.loginSessions(),
+  },
+  loginSessions: {
+    user: r.one.users({ from: r.loginSessions.userId, to: r.users.id, optional: false }),
   },
   admins: {
     user: r.one.users({ from: r.admins.userId, to: r.users.id, optional: false }),
@@ -31,6 +35,7 @@ export const relations = defineRelations(schema, (r) => ({
     /** Kelas yang diwalikan guru ini (semua tahun ajaran). */
     homeroomClasses: r.many.classes(),
     events: r.many.schoolEvents(),
+    leaveConcerns: r.many.leaveConcerns(),
   },
   counselors: {
     user: r.one.users({ from: r.counselors.userId, to: r.users.id, optional: false }),
@@ -102,6 +107,8 @@ export const relations = defineRelations(schema, (r) => ({
     teacher: r.one.teachers({ from: r.attendanceSessions.teacherId, to: r.teachers.id, optional: false }),
     schedule: r.one.schedules({ from: r.attendanceSessions.scheduleId, to: r.schedules.id }),
     event: r.one.schoolEvents({ from: r.attendanceSessions.eventId, to: r.schoolEvents.id }),
+    /** D-28: kelas absen harian. */
+    dailyClass: r.one.classes({ from: r.attendanceSessions.classId, to: r.classes.id }),
     attendances: r.many.attendance(),
   },
   attendance: {
@@ -120,6 +127,12 @@ export const relations = defineRelations(schema, (r) => ({
     reviewer: r.one.users({ from: r.leaveRequests.reviewedBy, to: r.users.id, alias: "leave_reviewed_by" }),
     /** I4-16: lampiran surat, paling banyak satu. */
     attachment: r.one.leaveAttachments({ from: r.leaveRequests.id, to: r.leaveAttachments.leaveRequestId }),
+    /** Catatan "izin tidak jelas" dari guru mapel (D-25). */
+    concerns: r.many.leaveConcerns(),
+  },
+  leaveConcerns: {
+    leaveRequest: r.one.leaveRequests({ from: r.leaveConcerns.leaveRequestId, to: r.leaveRequests.id, optional: false }),
+    teacher: r.one.teachers({ from: r.leaveConcerns.teacherId, to: r.teachers.id, optional: false }),
   },
   leaveAttachments: {
     leaveRequest: r.one.leaveRequests({

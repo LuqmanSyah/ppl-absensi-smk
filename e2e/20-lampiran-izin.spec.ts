@@ -1,10 +1,11 @@
-// I4-16: lampiran surat izin dan surat dokter (docs/2-pekerjaan.md bagian I4-16, keputusan D-05).
+// I4-16: lampiran surat izin dan surat dokter (docs/arsip/iterasi-4-langkah-2-6.md bagian I4-16, keputusan D-05).
 import { existsSync, readdirSync, utimesSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { E2E_UPLOAD_DIR } from "./env";
 import {
+  classId,
   clearClassData,
   db,
   ensureClass,
@@ -110,8 +111,11 @@ test("L-01 siswa mengajukan izin dengan foto surat; foto besar dikecilkan dulu",
   await expect(dialog).toBeHidden();
 });
 
-test("L-02 lampiran hanya bisa dibuka siswa itu, orang tuanya, wali kelasnya, Guru BK, dan Admin TU", async ({ page }) => {
-  const attachment = await attachmentOf(`${MARK} acara keluarga di luar kota`);
+test("L-02 lampiran hanya bisa dibuka siswa itu, orang tuanya, wali kelasnya, guru yang mengajar kelasnya, Guru BK, dan Admin TU", async ({
+  page,
+}) => {
+  const reason = `${MARK} acara keluarga di luar kota`;
+  const attachment = await attachmentOf(reason);
   const url = `/lampiran/${attachment.id}`;
   const cases: [string, string, number][] = [
     [NIS, "/siswa", 200],
@@ -121,7 +125,6 @@ test("L-02 lampiran hanya bisa dibuka siswa itu, orang tuanya, wali kelasnya, Gu
     ["admin", "/admin", 200],
     ["2024001", "/siswa", 404], // siswa lain
     ["ortu1", "/orang-tua", 404], // orang tua siswa lain
-    ["guru2", "/guru", 404], // guru yang bukan wali kelasnya
   ];
   for (const [username, home, status] of cases) {
     await login(page, username, undefined, home);
@@ -132,6 +135,40 @@ test("L-02 lampiran hanya bisa dibuka siswa itu, orang tuanya, wali kelasnya, Gu
       expect(response.headers()["cache-control"]).toContain("no-store");
     }
     await logout(page);
+  }
+
+  // Guru mapel (D-25): guru2 bukan wali kelas XI RPL 1, jadi hanya bisa membuka lampiran jika mengajar kelas itu di
+  // semester yang memuat tanggal izin. Tanggal izin L-01 bisa jatuh di semester berikutnya, jadi jadwal guru2 di kelas
+  // itu dinonaktifkan dulu, lalu diberi satu jadwal uji di semester tanggal izin.
+  const xiRpl1 = await classId("XI RPL 1");
+  const [{ date_from: leaveDate }] = await db<{ date_from: string }>(
+    "SELECT to_char(date_from, 'YYYY-MM-DD') AS date_from FROM leave_requests WHERE reason = $1",
+    [reason],
+  );
+  const paused = await db<{ id: number }>(
+    `UPDATE schedules SET is_active = false
+     WHERE is_active AND class_id = $1 AND teacher_id = (SELECT t.id FROM teachers t JOIN users u ON u.id = t.user_id WHERE u.username = 'guru2')
+     RETURNING id`,
+    [xiRpl1],
+  );
+  let added: number | null = null;
+  try {
+    await login(page, "guru2", undefined, "/guru");
+    expect((await page.request.get(url)).status(), "guru2 tidak mengajar XI RPL 1").toBe(404);
+    added = await insertSchedule({
+      classId: xiRpl1,
+      subject: "Uji Lampiran Guru Mapel",
+      day: 7,
+      start: "20:00",
+      end: "21:00",
+      teacher: "guru2",
+      date: leaveDate,
+    });
+    expect((await page.request.get(url)).status(), "guru2 mengajar XI RPL 1 pada tanggal izin").toBe(200);
+    await logout(page);
+  } finally {
+    if (added) await db("DELETE FROM schedules WHERE id = $1", [added]);
+    await db("UPDATE schedules SET is_active = true WHERE id = ANY($1)", [paused.map((r) => r.id)]);
   }
   // Belum login: diarahkan ke halaman login.
   const anonymous = await page.request.get(url, { maxRedirects: 0 });
@@ -173,13 +210,15 @@ test("L-04 file yang bukan foto atau PDF, dan PDF berisi script, ditolak; file t
 });
 
 test("L-05 sakit 5 hari sekolah atau lebih, termasuk perpanjangan, wajib surat dokter", async ({ page }) => {
-  // Senin depan (paling cepat 7 hari lagi), supaya Senin sampai Jumat masih dalam batas 30 hari ke depan.
+  // Senin depan (paling cepat 7 hari lagi), supaya Senin sampai Jumat masih dalam batas 30 hari ke depan. Minggu yang
+  // melewati pergantian semester dilewati: jadwal uji hanya dibuat di semester hari Senin, jadi hari di semester
+  // berikutnya tidak dihitung hari sekolah (misalnya diuji 19 Desember: Senin 28 Desember, Jumat 1 Januari).
   let monday = addDays(jakartaNow().date, 7);
-  while (weekdayOf(monday) !== 1) monday = addDays(monday, 1);
+  while (weekdayOf(monday) !== 1 || (await termOn(monday)).semesterId !== (await termOn(addDays(monday, 4))).semesterId) {
+    monday = addDays(monday, 1);
+  }
   const thursday = addDays(monday, 3);
   const friday = addDays(monday, 4);
-
-  await termOn(monday);
   const classId = await ensureClass(SICK_CLASS, { date: monday });
   await clearClassData(classId);
   await ensureStudent(SICK_NIS, "Lampiran Sakit", classId);
@@ -216,10 +255,21 @@ test("L-06 lampiran disusulkan dan diganti selama belum dikonfirmasi; file lama 
   await page.goto("/siswa/izin");
   const item = page.getByTestId("leave-item").filter({ hasText: reason });
 
+  // Pengajuan yang bertumpang tindih ditolak dulu, supaya ada pesan merah di form pengajuan.
+  const [{ date }] = await db<{ date: string }>(
+    "SELECT to_char(date_from, 'YYYY-MM-DD') AS date FROM leave_requests WHERE reason = $1",
+    [reason],
+  );
+  await fillLeave(page, "Izin", date, date, `${MARK} bertumpang tindih`);
+  await page.getByRole("button", { name: "Kirim pengajuan" }).click();
+  await expect(page.getByText(/Sudah ada pengajuan lain/)).toBeVisible();
+
   await item.getByRole("button", { name: "Tambah lampiran" }).click();
   await item.getByLabel("Lampiran surat").setInputFiles({ name: "surat.png", mimeType: "image/png", buffer: PNG_1PX });
   await item.getByRole("button", { name: "Kirim lampiran" }).click();
   await expect(page.getByText("Lampiran ditambahkan.")).toBeVisible();
+  // Pesan merah dari form pengajuan sudah usang setelah lampiran terkirim (catatan uji 7 Desember 2026).
+  await expect(page.getByText(/Sudah ada pengajuan lain/)).toHaveCount(0);
   const first = await attachmentOf(reason);
   expect(first.mime_type).toBe("image/png");
   await expect(item.getByTestId("attachment-link")).toBeVisible();

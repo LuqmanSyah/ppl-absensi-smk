@@ -1,18 +1,21 @@
 // Skema validasi data master (FR-02, FR-17). Dipakai di Server Action, jadi validasi
 // tetap berlaku walaupun validasi di browser dilewati.
 import { z } from "zod";
+import { dateField, removeInvisible } from "./common.js";
 
 /** String kosong dari form dianggap tidak diisi. */
 const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 
 const name = z
   .string({ error: "Nama wajib diisi." })
+  .overwrite(removeInvisible)
   .trim()
   .min(3, "Nama minimal 3 karakter.")
   .max(100, "Nama maksimal 100 karakter.");
 
 const username = z
   .string({ error: "Username wajib diisi." })
+  .overwrite(removeInvisible)
   .trim()
   .toLowerCase()
   .regex(/^[a-z0-9._]{3,50}$/, "Username 3-50 karakter, hanya huruf kecil, angka, titik, atau garis bawah.");
@@ -27,6 +30,7 @@ const optionalPassword = z.preprocess(emptyToUndefined, password.optional());
 
 const nis = z
   .string({ error: "NIS wajib diisi." })
+  .overwrite(removeInvisible)
   .trim()
   .regex(/^\d{4,20}$/, "NIS hanya berisi angka, 4-20 digit.");
 
@@ -35,6 +39,7 @@ export const nisn = z.preprocess(
   emptyToUndefined,
   z
     .string()
+    .overwrite(removeInvisible)
     .trim()
     .regex(/^\d{10}$/, "NISN harus 10 digit angka. Kosongkan jika belum ada.")
     .optional(),
@@ -54,6 +59,7 @@ export const entryYear = z.preprocess(
 
 const nip = z
   .string({ error: "NIP wajib diisi." })
+  .overwrite(removeInvisible)
   .trim()
   .regex(/^\d{8,30}$/, "NIP hanya berisi angka, 8-30 digit.");
 
@@ -82,21 +88,15 @@ export const studentCreateSchema = studentBase.extend({ classId: requiredId("Kel
 
 export const studentUpdateSchema = studentBase.extend({ password: optionalPassword });
 
-const isoDay = (label: string) =>
-  z
-    .string({ error: `${label} wajib diisi.` })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, `${label} wajib diisi.`)
-    .refine((v) => !Number.isNaN(Date.parse(v)), `${label} tidak valid.`);
-
 /** Pindah kelas mulai tanggal tertentu. */
-export const studentMoveSchema = z.object({ classId: requiredId("Kelas tujuan"), date: isoDay("Tanggal mulai") });
+export const studentMoveSchema = z.object({ classId: requiredId("Kelas tujuan"), date: dateField("Tanggal mulai") });
 
 export const STUDENT_STATUS_LABEL = { AKTIF: "Aktif", LULUS: "Lulus", PINDAH: "Pindah sekolah", KELUAR: "Keluar" } as const;
 
 /** Keluar, pindah sekolah, atau lulus pada tanggal tertentu (hari terakhir di sekolah). */
 export const studentExitSchema = z.object({
   status: z.enum(["LULUS", "PINDAH", "KELUAR"], { error: "Pilih status." }),
-  date: isoDay("Tanggal"),
+  date: dateField("Tanggal"),
 });
 
 // ---------- Guru ----------

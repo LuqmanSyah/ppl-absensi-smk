@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import { fieldError, invalidForm, type FormState } from "#lib/forms.js";
 import { setUserActive } from "#lib/server/account.js";
 import { logAudit } from "#lib/server/audit.js";
-import { requireRole } from "#lib/server/auth.js";
+import { endUserSessions, requireRole } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { setFlash } from "#lib/server/flash.js";
 import { found, requireId } from "#lib/server/params.js";
@@ -51,6 +51,8 @@ export const actions: Actions = {
         .set({ username: data.username, ...(passwordHash && { passwordHash }) })
         .where(eq(users.id, existing.userId));
     });
+    // Password diganti admin (misalnya akun direbut orang lain): sesi login di semua perangkat diakhiri.
+    if (passwordHash) await endUserSessions(existing.userId);
 
     await logAudit({
       userId: admin.id,

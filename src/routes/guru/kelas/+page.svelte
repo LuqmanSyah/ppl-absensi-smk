@@ -4,6 +4,7 @@
   import { REPORT_DESCRIPTION } from "#lib/attendance/labels.js";
   import ClassReportTable from "#lib/components/attendance/class-report-table.svelte";
   import PeriodFilter from "#lib/components/attendance/period-filter.svelte";
+  import ReportKindTabs from "#lib/components/attendance/report-kind-tabs.svelte";
   import { cn } from "#lib/utils.js";
   import type { PageProps } from "./$types";
 
@@ -16,7 +17,7 @@
     <p class="text-sm text-muted-foreground">Anda belum ditetapkan sebagai wali kelas. Hubungi Admin TU.</p>
   </div>
 {:else}
-  {@const { classes, cls, requested, from, to, report, attention, pending } = data.homeroom}
+  {@const { classes, cls, requested, from, to, report, kind, attention, pending } = data.homeroom}
   <div class="flex flex-col gap-5">
     <div>
       <h1 class="text-2xl font-bold">Kelas Saya · {cls.name}</h1>
@@ -65,15 +66,16 @@
     {/if}
 
     <div class="surface flex flex-col gap-3 p-4 sm:p-5">
+      <ReportKindTabs {kind} query={{ kelas: cls.name, dari: from, sampai: to }} />
       <div class="[&>form]:mb-0">
-        <PeriodFilter {from} {to} hidden={{ kelas: cls.name }} />
+        <PeriodFilter {from} {to} hidden={{ kelas: cls.name, ...(kind === "HARIAN" ? { jenis: "harian" } : {}) }} />
       </div>
       <p class="border-t pt-3 text-xs text-muted-foreground" data-testid="report-meta">
-        {report.sessionCount} sesi · {report.rows.length} siswa · tanda "Perlu perhatian" jika alpa ≥ {attention.alpaMin} atau terlambat
-        ≥ {attention.lateMin} dalam periode ini
+        {report.sessionCount}
+        {kind === "HARIAN" ? "hari absen harian" : "sesi"} · {report.rows.length} siswa · tanda "Perlu perhatian" jika alpa ≥ {attention.alpaMin}
+        atau terlambat ≥ {attention.lateMin} dalam periode ini
       </p>
     </div>
-
     <ClassReportTable {report} {attention} studentHref={(id) => `/guru/kelas/siswa/${id}?dari=${from}&sampai=${to}`} />
   </div>
 {/if}

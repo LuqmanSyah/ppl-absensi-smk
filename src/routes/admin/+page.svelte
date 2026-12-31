@@ -33,8 +33,11 @@
   const hasPendingLeaves = $derived(c.pendingLeaves > 0);
   const secondaryStats = $derived([
     { label: "Sesi aktif", value: t.activeSessions },
-    { label: "Sesi hari ini", value: t.sessions },
+    { label: "Sesi pelajaran hari ini", value: t.sessions },
+    ...(t.eventSessions > 0 ? [{ label: "Sesi kegiatan hari ini", value: t.eventSessions }] : []),
+    ...(t.dailySessions > 0 ? [{ label: "Absen harian dibuka", value: t.dailySessions }] : []),
     { label: "Dispensasi", value: t.dispensasi },
+    ...(t.pkl > 0 ? [{ label: "Sedang PKL", value: t.pkl }] : []),
     { label: "Sudah absen selesai", value: t.sudahSelesai },
   ]);
 </script>
@@ -110,7 +113,8 @@
       </summary>
       <p class="surface p-4">
         Angka dijumlahkan per sesi: siswa yang izin seharian terhitung di setiap sesi kelasnya hari ini. Izin yang belum
-        dikonfirmasi tampil sebagai "izin menunggu" di tabel dan di kartu Izin menunggu.
+        dikonfirmasi tampil sebagai "izin menunggu" di tabel dan di kartu Izin menunggu. Sesi kegiatan (misalnya class meeting
+        atau upacara) tidak ikut dijumlahkan, sama seperti di laporan, tetapi tetap tampil di tabel dengan tanda Kegiatan.
       </p>
     </details>
     <SessionsTable sessions={data.sessions} hrefFor={(id) => `/admin/sesi/${id}`} />

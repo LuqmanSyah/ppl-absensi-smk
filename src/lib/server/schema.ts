@@ -1,5 +1,5 @@
 // Skema database untuk Drizzle (MG-04). Dibuat dari `drizzle-kit pull` terhadap database hasil migrasi
-// Prisma, lalu dirapikan supaya hasil bacanya sama dengan Prisma (docs/6-migrasi-sveltekit.md bagian 10).
+// Prisma, lalu dirapikan supaya hasil bacanya sama dengan Prisma (docs/arsip/migrasi-sveltekit.md bagian 10).
 //
 // Sejak MG-17, file ini sumber struktur database. Setelah mengubahnya, buat migrasi dengan
 // `npm run db:generate -- --name <nama-perubahan>`, periksa SQL-nya di drizzle/, lalu jalankan `npm run db:migrate`.
@@ -105,6 +105,29 @@ export const users = pgTable(
     mustChangePassword: boolean("must_change_password").default(false).notNull(),
   },
   (table) => [uniqueIndex("users_username_key").using("btree", table.username.asc().nullsLast())],
+);
+
+/**
+ * Sesi login per perangkat. Token di cookie hanya berlaku selama barisnya masih ada, jadi Keluar benar-benar
+ * mematikan token perangkat itu, dan ganti password atau akun dinonaktifkan mematikan sesi di perangkat lain.
+ * `id` juga tertulis di token (`sid`). Baris yang sudah kedaluwarsa dibersihkan saat pemiliknya login lagi.
+ */
+export const loginSessions = pgTable(
+  "login_sessions",
+  {
+    id: varchar({ length: 32 }).primaryKey(),
+    userId: integer("user_id").notNull(),
+    createdAt: utcTimestamp("created_at")
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    expiresAt: utcTimestamp("expires_at").notNull(),
+  },
+  (table) => [
+    foreignKey({ columns: [table.userId], foreignColumns: [users.id], name: "login_sessions_user_id_fkey" })
+      .onUpdate("cascade")
+      .onDelete("cascade"),
+    index("login_sessions_user_id_idx").using("btree", table.userId.asc().nullsLast()),
+  ],
 );
 
 export const admins = pgTable(
@@ -489,7 +512,15 @@ export const attendanceSessions = pgTable(
     expiresAt: utcTimestamp("expires_at").notNull(),
     status: sessionStatus().default("ACTIVE").notNull(),
     eventId: integer("event_id"),
-    /** Tanggal lokal sekolah saat sesi dibuka. Satu sesi per jadwal/kegiatan per tanggal. */
+    /** D-28: kelas untuk absen harian wali kelas (absen pagi dan absen pulang). */
+    classId: integer("class_id"),
+    /**
+     * D-28: jam masuk dan jam pulang absen harian, disalin dari Pengaturan saat sesi dibuka supaya sesi lama tidak
+     * berubah jika pengaturannya diganti. Kosong untuk sesi pelajaran dan kegiatan (jamnya di jadwal/kegiatan).
+     */
+    startTime: timeOfDay("start_time"),
+    endTime: timeOfDay("end_time"),
+    /** Tanggal lokal sekolah saat sesi dibuka. Satu sesi per jadwal/kegiatan/kelas per tanggal. */
     sessionDate: dateOnly("session_date").notNull(),
   },
   (table) => [
@@ -499,12 +530,20 @@ export const attendanceSessions = pgTable(
     foreignKey({ columns: [table.scheduleId], foreignColumns: [schedules.id], name: "attendance_sessions_schedule_id_fkey" })
       .onUpdate("cascade")
       .onDelete("restrict"),
+    foreignKey({ columns: [table.classId], foreignColumns: [classes.id], name: "attendance_sessions_class_id_fkey" })
+      .onUpdate("cascade")
+      .onDelete("restrict"),
     foreignKey({ columns: [table.teacherId], foreignColumns: [teachers.id], name: "attendance_sessions_teacher_id_fkey" })
       .onUpdate("cascade")
       .onDelete("restrict"),
     uniqueIndex("attendance_sessions_event_id_session_date_key").using(
       "btree",
       table.eventId.asc().nullsLast(),
+      table.sessionDate.asc().nullsLast(),
+    ),
+    uniqueIndex("attendance_sessions_class_id_session_date_key").using(
+      "btree",
+      table.classId.asc().nullsLast(),
       table.sessionDate.asc().nullsLast(),
     ),
     uniqueIndex("attendance_sessions_qr_token_key").using("btree", table.qrToken.asc().nullsLast()),
@@ -519,7 +558,12 @@ export const attendanceSessions = pgTable(
       table.status.asc().nullsLast(),
       table.expiresAt.asc().nullsLast(),
     ),
-    check("attendance_sessions_source_check", sql`((schedule_id IS NULL) <> (event_id IS NULL))`),
+    // Tepat satu sumber: jadwal pelajaran, kegiatan, atau kelas (absen harian, D-28).
+    check("attendance_sessions_source_check", sql`(num_nonnulls(schedule_id, event_id, class_id) = 1)`),
+    check(
+      "attendance_sessions_daily_hours_check",
+      sql`((class_id IS NULL) OR ((start_time IS NOT NULL) AND (end_time IS NOT NULL) AND (end_time > start_time)))`,
+    ),
   ],
 );
 
@@ -586,6 +630,14 @@ export const attendanceEvents = pgTable(
 
 // ---------- Izin/sakit/dispensasi, BK, dan audit ----------
 
+/**
+ * Izin/sakit/dispensasi. Pengajuan yang menunggu atau disetujui milik satu siswa tidak boleh bertumpang tindih
+ * tanggalnya. Aturannya berupa EXCLUDE di database (migrasi manual `drizzle/20261210222305_izin_tidak_tumpang_tindih`),
+ * dengan alasan yang sama seperti class_enrollments di atas:
+ *   ALTER TABLE "leave_requests" ADD CONSTRAINT "leave_requests_no_overlap"
+ *     EXCLUDE USING gist ("student_id" WITH =, daterange("date_from", "date_to", '[]') WITH &&)
+ *     WHERE ("status" IN ('PENDING', 'APPROVED'));
+ */
 export const leaveRequests = pgTable(
   "leave_requests",
   {
@@ -660,6 +712,41 @@ export const leaveAttachments = pgTable(
       .onDelete("restrict"),
     uniqueIndex("leave_attachments_leave_request_id_key").using("btree", table.leaveRequestId.asc().nullsLast()),
     uniqueIndex("leave_attachments_file_name_key").using("btree", table.fileName.asc().nullsLast()),
+  ],
+);
+
+/**
+ * Permintaan 13 Desember 2026: guru mapel yang mengajar kelas siswa menandai izin/sakit yang masih menunggu sebagai
+ * "tidak jelas", beserta alasannya. Keputusan tetap di wali kelas (D-25); catatan ini tampil di halaman konfirmasi.
+ * Satu guru satu catatan per pengajuan; mengirim lagi mengganti catatannya.
+ */
+export const leaveConcerns = pgTable(
+  "leave_concerns",
+  {
+    id: serial().primaryKey(),
+    leaveRequestId: integer("leave_request_id").notNull(),
+    teacherId: integer("teacher_id").notNull(),
+    note: text().notNull(),
+    createdAt: utcTimestamp("created_at")
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.leaveRequestId],
+      foreignColumns: [leaveRequests.id],
+      name: "leave_concerns_leave_request_id_fkey",
+    })
+      .onUpdate("cascade")
+      .onDelete("cascade"),
+    foreignKey({ columns: [table.teacherId], foreignColumns: [teachers.id], name: "leave_concerns_teacher_id_fkey" })
+      .onUpdate("cascade")
+      .onDelete("restrict"),
+    uniqueIndex("leave_concerns_leave_request_id_teacher_id_key").using(
+      "btree",
+      table.leaveRequestId.asc().nullsLast(),
+      table.teacherId.asc().nullsLast(),
+    ),
   ],
 );
 

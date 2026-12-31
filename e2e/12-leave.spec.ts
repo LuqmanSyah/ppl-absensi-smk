@@ -111,8 +111,10 @@ test("I2-04 admin menyetujui pengajuan", async ({ page }) => {
   const row = page.getByRole("row", { name: /Siswa E2E 2/ });
   await expect(row).toContainText("Demam tinggi");
   await row.getByRole("button", { name: "Setujui" }).click();
-  // Setelah diproses, baris langsung hilang dari tab Menunggu.
+  // Setelah diproses, baris langsung hilang dari tab Menunggu. Pesan berhasilnya tampil di atas halaman, karena
+  // tombol dan pesan di bawahnya ikut hilang (catatan uji 7 Desember 2026).
   await expect(page.getByRole("row", { name: /Siswa E2E 2/ })).toHaveCount(0);
+  await expect(page.getByTestId("flash-message")).toContainText(/Sakit Siswa E2E 2 \(.+\) disetujui\./);
   await page.getByRole("link", { name: "Disetujui" }).click();
   await expect(page.getByRole("row", { name: /Siswa E2E 2/ })).toContainText("Disetujui");
 

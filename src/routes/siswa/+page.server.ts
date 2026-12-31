@@ -3,7 +3,7 @@
 import { dbDate } from "#lib/academic.js";
 import { LEAVE_TYPE_LABEL } from "#lib/attendance/labels.js";
 import { leaveFor, rosterStatus } from "#lib/attendance/report-rules.js";
-import { isSessionOpen, onTimeDeadline } from "#lib/attendance/rules.js";
+import { isSessionOpen } from "#lib/attendance/rules.js";
 import {
   SCHEDULE_SOURCE_WITH,
   SESSION_SOURCE_WITH,
@@ -19,6 +19,7 @@ import { lessonTimes } from "#lib/server/attendance/session.js";
 import { requireRole } from "#lib/server/auth.js";
 import { db } from "#lib/server/db.js";
 import { found } from "#lib/server/params.js";
+import { getSessionRules } from "#lib/server/settings.js";
 import { getStudentClassOn } from "#lib/server/queries/academic.js";
 import { schoolNow } from "#lib/server/school-time.js";
 import { formatDate, formatTime } from "#lib/time.js";
@@ -28,11 +29,17 @@ type AttendanceRow = { status: "HADIR" | "TERLAMBAT"; method: "QR" | "MANUAL"; c
 
 /**
  * PU-04: jam batas tepat waktu, agar siswa tahu kapan harus absen dan kenapa tercatat Terlambat.
- * Batasnya dihitung sampai detik dari jam sesi dibuka, sama dengan aturan saat absen disimpan.
+ * Batasnya dihitung dari jam mulai pelajaran, atau dari jam sesi dibuka jika guru membukanya setelah pelajaran
+ * dimulai (D-24), sama dengan aturan saat absen disimpan.
  */
-function onTimeNote(openedAt: Date, attendance: AttendanceRow | undefined, open: boolean) {
+function onTimeNote(
+  times: ReturnType<typeof lessonTimes>,
+  attendance: AttendanceRow | undefined,
+  open: boolean,
+  startName = "pelajaran dimulai",
+) {
   const tz = config.timezone;
-  const until = formatTime(onTimeDeadline(openedAt, config.lateAfterMinutes), tz, { seconds: true });
+  const until = formatTime(times.onTimeUntil, tz, { seconds: true });
   if (!attendance) return open ? { kind: "hint" as const, until } : null;
   // Status dari absen manual ditentukan guru, jadi batas jam tidak berlaku.
   if (attendance.status !== "TERLAMBAT" || attendance.method === "MANUAL" || !attendance.checkInAt) return null;
@@ -40,9 +47,33 @@ function onTimeNote(openedAt: Date, attendance: AttendanceRow | undefined, open:
     kind: "late" as const,
     until,
     checkIn: formatTime(attendance.checkInAt, tz, { seconds: true }),
-    openedAt: formatTime(openedAt, tz, { seconds: true }),
+    lateFrom: formatTime(times.lateFrom, tz, { seconds: true }),
+    lateFromOpened: times.lateFrom > times.start,
+    startName,
     lateAfterMinutes: config.lateAfterMinutes,
   };
+}
+
+/** Jam masuk dan absen kedua: "Masuk 07:02 · Selesai 08:40" (absen harian: "Pagi 06:55 · Pulang 15:20"), atau kapan
+ * absen kedua dibuka. */
+function checkoutLine(
+  attendance: { method: string; checkInAt: Date | null; checkOutAt: Date | null } | undefined,
+  open: boolean,
+  opensAt: () => Date,
+  daily: boolean,
+) {
+  if (!attendance) return null;
+  const tz = config.timezone;
+  const [start, done, name] = daily ? ["Pagi", "Pulang", "Absen pulang"] : ["Masuk", "Selesai", "Absen selesai"];
+  return `${start} ${formatTime(attendance.checkInAt!, tz)}${
+    attendance.method === "MANUAL"
+      ? " · dicatat manual oleh guru"
+      : attendance.checkOutAt
+        ? ` · ${done} ${formatTime(attendance.checkOutAt, tz)}`
+        : open
+          ? ` · ${name} mulai ${formatTime(opensAt(), tz)}`
+          : ` · Tidak ${name.toLowerCase()}`
+  }`;
 }
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -58,7 +89,7 @@ export const load: PageServerLoad = async ({ locals }) => {
   const monthStart = `${now.date.slice(0, 7)}-01`;
   const monthEnd = addDays(new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10), -1);
 
-  const [allEvents, eventSessions, leaves, monthlyReport] = await Promise.all([
+  const [allEvents, eventSessions, leaves, monthlyReport, checkoutRules, dailySession] = await Promise.all([
     getEventsOn(now.date, cls?.id),
     db.query.attendanceSessions.findMany({
       where: { eventId: { isNotNull: true }, sessionDate: { eq: sessionDate } },
@@ -79,6 +110,18 @@ export const load: PageServerLoad = async ({ locals }) => {
       columns: { studentId: true, type: true, status: true, dateFrom: true, dateTo: true },
     }),
     getStudentReport(student.id, monthStart, monthEnd),
+    getSessionRules(),
+    // D-28: absen harian kelasnya hari ini, jika wali kelas sudah membukanya.
+    cls
+      ? db.query.attendanceSessions.findFirst({
+          where: { classId: cls.id, sessionDate: { eq: sessionDate } },
+          with: {
+            ...SESSION_SOURCE_WITH,
+            teacher: { columns: { name: true } },
+            attendances: { where: { studentId: student.id } },
+          },
+        })
+      : Promise.resolve(undefined),
   ]);
   // PU-08: izin/sakit/dispensasi hari ini, dengan urutan yang sama seperti daftar hadir guru.
   const leave = leaveFor(leaves, student.id, now.date);
@@ -125,26 +168,31 @@ export const load: PageServerLoad = async ({ locals }) => {
         teacherName: s.teacher.name,
         status: rosterStatus(attendance, leave),
         open,
-        onTime: attendance || !leave ? onTimeNote(s.openedAt, attendance, open) : null,
+        onTime: attendance || !leave ? onTimeNote(lessonTimes(s, checkoutRules), attendance, open) : null,
       };
     }),
+    daily: dailySession
+      ? (() => {
+          const attendance = dailySession.attendances[0];
+          const open = isSessionOpen(dailySession, now.now);
+          const times = lessonTimes(dailySession, checkoutRules);
+          return {
+            hours: sessionHours(dailySession),
+            teacherName: dailySession.teacher.name,
+            status: rosterStatus(attendance, leave),
+            open,
+            checkout: checkoutLine(attendance, open, () => times.opensAt, true),
+            onTime: attendance || !leave ? onTimeNote(times, attendance, open, "jam masuk") : null,
+          };
+        })()
+      : null,
     holidayName: holiday?.name ?? null,
     schedules: schedules.map((s) => {
       const session = s.sessions[0];
       const attendance = session?.attendances[0];
       const open = session ? isSessionOpen(session, now.now) : false;
-      let checkout: string | null = null;
-      if (session && attendance) {
-        checkout = `Masuk ${formatTime(attendance.checkInAt!, tz)}${
-          attendance.method === "MANUAL"
-            ? " · dicatat manual oleh guru"
-            : attendance.checkOutAt
-              ? ` · Selesai ${formatTime(attendance.checkOutAt, tz)}`
-              : open
-                ? ` · Absen selesai mulai ${formatTime(lessonTimes({ openedAt: session.openedAt, schedule: s, event: null }).opensAt, tz)}`
-                : " · Tidak absen selesai"
-        }`;
-      }
+      const source = session && { ...session, schedule: s, event: null, dailyClass: null };
+      const checkout = source ? checkoutLine(attendance, open, () => lessonTimes(source, checkoutRules).opensAt, false) : null;
       return {
         id: s.id,
         subject: s.subject.name,
@@ -155,7 +203,7 @@ export const load: PageServerLoad = async ({ locals }) => {
         status: rosterStatus(attendance, leave),
         open,
         checkout,
-        onTime: session && (attendance || !leave) ? onTimeNote(session.openedAt, attendance, open) : null,
+        onTime: session && (attendance || !leave) ? onTimeNote(lessonTimes(source!, checkoutRules), attendance, open) : null,
       };
     }),
   };

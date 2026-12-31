@@ -1,6 +1,8 @@
-# Arsip: Perbaikan Hasil Uji (PU-01 sampai PU-17)
+# Arsip: Perbaikan Hasil Uji (PU-01 sampai PU-17, PU-19)
 
 > **Arsip.** Perbaikan dari hasil uji tim tanggal 3 Desember 2026. Iterasi 1 digabung lewat PR #12, iterasi 2 lewat PR #13, dan iterasi 3 lewat PR #14. PU-16 dan PU-17 dilanjutkan di iterasi 4 (I4-16 dan I4-03). Yang masih terbuka, yaitu **PU-18** (butir uji yang belum dijalankan) dan pertanyaan untuk penguji, sudah dipindah ke `../2-pekerjaan.md` bagian 2.
+>
+> **PU-19** berasal dari putaran uji lain, yaitu uji "pengguna nakal" 10 Desember 2026, dan diarsipkan 11 Desember 2026. Rinciannya ada di bagian 5.
 
 ## 1. Sumber
 
@@ -38,6 +40,7 @@ Jenis tiket: **Bug** (perilaku salah), **UX** (perilaku benar tetapi membingungk
 | PU-16 | Lampiran foto surat izin dan sakit | Fitur | C | 4 | Dilanjutkan di I4-16 |
 | PU-17 | Kelola data kelas | Fitur | C | 4 | Selesai lewat I4-03 |
 | PU-18 | Jalankan butir uji yang belum diuji | Uji | M | 1 | Belum, lihat `../2-pekerjaan.md` |
+| PU-19 | Perbaiki temuan uji "pengguna nakal" 10 Desember 2026 | Bug | M | - | Selesai, lihat bagian 5 |
 
 ## 3. Rincian
 
@@ -178,12 +181,12 @@ Kelima tiket ini berasal dari kotak "Masalah yang sudah diketahui" di panduan uj
 - **Yang dikerjakan (D-01 pilihan a):**
   - Semua guru tetap bisa membuat dispensasi untuk siswa kelas mana pun. Halaman dispensasi guru menjelaskan aturan ini.
   - Wali kelas melihat bagian **Dispensasi siswa kelas X** berisi semua dispensasi siswa kelasnya, termasuk buatan guru lain, beserta nama pembuatnya. Pembatalan tetap hanya oleh pembuat atau Admin TU.
-- **Catatan berikutnya:** riset tambahan tidak menemukan dasar bahwa guru pembina menerbitkan dispensasi. D-01 diusulkan direvisi menjadi "Admin TU saja" (`../3-keputusan.md` bagian 1.1, pekerjaan I4-22).
+- **Catatan berikutnya:** riset tambahan tidak menemukan dasar bahwa guru pembina menerbitkan dispensasi. D-01 diusulkan direvisi menjadi "Admin TU saja" (`../3-keputusan.md` bagian 3.6, pekerjaan I4-22).
 - **Uji ulang:** 3.3.1 sampai 3.3.3, 2.10.3, ditambah butir baru 3.3.4.
 
 ### Iterasi 4: Perubahan Besar
 
-Iterasi 4 diperluas menjadi rencana tersendiri (I4-01 sampai I4-22). Langkah 1 ada di `iterasi-4-langkah-1.md`. Langkah berikutnya ada di `../2-pekerjaan.md`.
+Iterasi 4 diperluas menjadi rencana tersendiri (I4-01 sampai I4-22). Langkah 1 ada di `iterasi-4-langkah-1.md`. Langkah berikutnya ada di `iterasi-4-langkah-2-6.md`.
 
 #### PU-16 Lampiran foto surat izin dan sakit (Fitur, C)
 
@@ -208,3 +211,26 @@ Keputusan terbaru selalu ada di `../3-keputusan.md`. Tabel ini mencatat pilihan 
 | D-03 | Model data kelas | (a) Tabel kelas hanya sebagai daftar pilihan. (b) Kelas menjadi tabel dan dirujuk semua data | (b) |
 | D-04 | Izin dihitung per sesi atau per hari? | (a) Per sesi. (b) Per hari. (c) Keduanya, di kolom terpisah | (c) |
 | D-05 | Tempat menyimpan file lampiran | (a) Folder di server. (b) Penyimpanan awan (S3/R2) | Belum, bergantung pada hosting |
+
+## 5. PU-19 Temuan Uji "Pengguna Nakal" (10 Desember 2026)
+
+Pada 10 Desember 2026 aplikasi diuji dengan sengaja mencari celah: siswa, guru, orang tua, BK, dan admin yang mencoba cara yang tidak terpikir oleh pengguna biasa. Semua nomor sudah ditangani dan digabung ke `main` pada 11 Desember 2026. Keputusan yang diambil (D-17 sampai D-19) ada di `../3-keputusan.md` bagian 3.5. Tes otomatisnya ada di `e2e/21-uji-pengguna-nakal.spec.ts`, kecuali nomor 1 dan 3.
+
+| No. | Temuan | Penanganan |
+|---|---|---|
+| 1 | Siswa bisa absen Hadir dari rumah dengan foto QR dan GPS palsu | QR berganti setiap 30 detik, dan absen dengan GPS yang tidak wajar ditandai "Lokasi perlu dicek" (I4-21) |
+| 2 | Akun teman bisa direbut, karena password awal = NIS | Risiko diterima, tidak diubah (D-02) |
+| 3 | PDF berisi script lolos jika script-nya disembunyikan di balik komentar | PDF dibaca seperti pembaca PDF (I4-16) |
+| 4 | Pengajuan izin yang dikirim bersamaan (dua tab, HP lambat) bisa tersimpan dobel | Aturan di database menolak izin yang tanggalnya bertumpang tindih (`../5-database.md` bagian 6.17). Kiriman untuk siswa yang sama disimpan bergiliran, supaya banyak kiriman sekaligus tidak membuat database macet (*deadlock*). Siswa melihat pesan biasa "Sudah ada pengajuan lain..." |
+| 5 | Siapa pun bisa mengunci akun orang lain dengan 5 kali salah password, termasuk akun guru. 20 percobaan bersamaan sempat memeriksa password 10 kali | Perangkat yang pernah berhasil login tidak ikut terkunci (D-17). Percobaan bersamaan sekarang tetap dibatasi 5 kali |
+| 6 | Keluar tidak mematikan token login. Ganti password juga tidak mengeluarkan perangkat lain | Tabel baru `login_sessions` (D-18). Keluar menghapus sesi perangkat itu. Ganti password, atau password diganti Admin, mengeluarkan perangkat lain. Akun yang dinonaktifkan keluar dari semua perangkat |
+| 7 | Siswa yang sakitnya sudah disetujui tetap bisa scan QR, tanpa tanda apa pun di layar guru | Absen tetap diterima. Di daftar hadir muncul tanda "Sakit disetujui" beserta penjelasan singkat (D-19) |
+| 8 | Halaman error 500 karena karakter null (di login, pencarian Admin, alasan izin) dan tanggal mustahil (misalnya 2026-13-01 atau 30 Februari) | Karakter null di alamat halaman ditolak dengan pesan "Alamat halaman tidak valid". Di isian form, karakter null dibuang. Semua isian tanggal memeriksa tanggalnya benar-benar ada (`src/lib/validation/common.ts`) |
+| 9 | Alasan yang hanya berisi karakter tak terlihat (zero-width) diterima, dan tampak kosong di layar guru | Karakter tak terlihat dibuang sebelum panjang alasan diperiksa. Berlaku untuk semua isian teks |
+| 10 | Setelah Keluar, tombol Back masih menampilkan halaman lama | Halaman milik pengguna yang login tidak disimpan di cache browser |
+| 11 | Link QR palsu tetap meminta izin lokasi dulu, baru ditolak | Link QR diperiksa saat halaman dibuka. QR yang dipindai dengan bentuk yang salah ditolak sebelum mengambil lokasi |
+
+**Yang perlu diketahui setelah perubahan ini:**
+- Semua pengguna harus login ulang sekali setelah perubahan ini dipasang, karena token login lama tidak punya sesi di tabel `login_sessions`.
+- Migrasi `izin_tidak_tumpang_tindih` gagal jika database sudah berisi izin dobel. Cara mencarinya ditulis di awal file migrasinya.
+- Perangkat dikenal disimpan sebagai cookie di browser selama 180 hari. Satu browser hanya mengingat akun terakhir yang berhasil login di sana.

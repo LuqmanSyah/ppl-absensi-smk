@@ -1,9 +1,8 @@
 // Kalender sekolah (MD-07) dan sesi kegiatan (MD-09).
 import { z } from "zod";
+import { dateField, removeInvisible } from "./common.js";
 
 const emptyToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
-const date = (label: string) =>
-  z.string({ error: `${label} wajib diisi.` }).regex(/^\d{4}-\d{2}-\d{2}$/, `${label} wajib diisi.`);
 const time = z.preprocess(
   emptyToUndefined,
   z
@@ -27,12 +26,13 @@ export const eventSchema = z
   .object({
     name: z
       .string({ error: "Nama wajib diisi." })
+      .overwrite(removeInvisible)
       .trim()
       .min(3, "Nama minimal 3 karakter.")
       .max(100, "Nama maksimal 100 karakter."),
     type: z.enum(["LIBUR", "KEGIATAN"], { error: "Pilih jenis." }),
-    dateFrom: date("Tanggal mulai"),
-    dateTo: date("Tanggal selesai"),
+    dateFrom: dateField("Tanggal mulai"),
+    dateTo: dateField("Tanggal selesai"),
     classIds: z.array(z.coerce.number().int().positive("Pilihan kelas tidak valid.")).max(500),
     teacherId: z.preprocess(emptyToUndefined, z.coerce.number().int().positive("Pilihan tidak valid.").optional()),
     startTime: time,
