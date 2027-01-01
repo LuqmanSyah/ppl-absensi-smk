@@ -26,6 +26,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "bun scripts/seed.ts",
     "db:seed:demo": "bun scripts/seed-demo.ts",
+    "db:seed:testing": "bun scripts/seed-testing.ts",
     "db:reset": "bun scripts/reset-db.ts",
     "db:baseline": "bun scripts/baseline-db.ts",
     "db:generate": "drizzle-kit generate",

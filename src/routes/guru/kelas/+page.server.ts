@@ -4,6 +4,7 @@ import { getClassReport, parsePeriod } from "#lib/server/attendance/report.js";
 import { requireTeacher } from "#lib/server/homeroom.js";
 import { countPendingLeaves } from "#lib/server/queries/leave.js";
 import { schoolNow } from "#lib/server/school-time.js";
+import { getSemesterContext } from "#lib/server/semester-context.js";
 import { getAttentionSettings } from "#lib/server/settings.js";
 import type { PageServerLoad } from "./$types";
 
@@ -17,11 +18,19 @@ export const load: PageServerLoad = async ({ locals, url }) => {
   const notHomeroom = requested !== "" && requested !== cls.name;
   const { from, to } = parsePeriod(url.searchParams.get("dari"), url.searchParams.get("sampai"), schoolNow().date);
   const kind = parseReportKind(url.searchParams.get("jenis"));
-  const [report, attention, pending] = await Promise.all([
+  const [report, attention, pending, semester] = await Promise.all([
     getClassReport(cls, from, to, kind),
     getAttentionSettings(),
     countPendingLeaves([cls.id]),
+    getSemesterContext(),
   ]);
+  const excelQuery = new URLSearchParams({
+    kelas: cls.name,
+    dari: from,
+    sampai: to,
+    ...(kind === "HARIAN" ? { jenis: "harian" } : {}),
+  }).toString();
+
   return {
     homeroom: {
       classes: homeroomClasses.map((c) => ({ id: c.id, name: c.name })),
@@ -33,6 +42,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
       kind,
       attention,
       pending,
+      semesterText: semester.text,
+      excelQuery,
     },
   };
 };

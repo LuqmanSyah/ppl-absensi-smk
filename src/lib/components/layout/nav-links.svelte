@@ -7,7 +7,18 @@
   /** `header`: deretan menu di header Guru/Siswa pada layar laptop, pengganti menu bawah. */
   type Variant = "sidebar" | "top" | "bottom" | "header";
 
-  let { role, variant, features }: { role: Role; variant: Variant; features?: NavFeature[] } = $props();
+  let {
+    role,
+    variant,
+    features,
+    badges,
+  }: {
+    role: Role;
+    variant: Variant;
+    features?: NavFeature[];
+    /** Angka notifikasi per alamat menu, misalnya jumlah pengajuan izin yang menunggu konfirmasi. */
+    badges?: Partial<Record<string, number>>;
+  } = $props();
 
   const items = $derived(visibleNavItems(role, features));
   const rootHref = $derived(items[0]?.href ?? "/");
@@ -36,6 +47,7 @@
 >
   {#each items as { href, label, icon: Icon, group }, index (href)}
     {@const active = isActive(page.url.pathname, href)}
+    {@const badge = badges?.[href] ?? 0}
     <!-- Judul kelompok di sidebar (I4-10): muncul saat kelompok berganti. Menu tanpa kelompok
          (Pengaturan) cukup diberi garis pemisah. -->
     {#if variant === "sidebar" && group !== (index > 0 ? items[index - 1].group : undefined)}
@@ -79,11 +91,19 @@
       {#if variant === "bottom"}
         <span
           class={cn(
-            "flex h-7 w-14 items-center justify-center rounded-full transition-colors",
+            "relative flex h-7 w-14 items-center justify-center rounded-full transition-colors",
             active ? "bg-accent text-accent-foreground" : "group-hover/nav:bg-muted",
           )}
         >
           <Icon class="size-5" aria-hidden="true" />
+          {#if badge > 0}
+            <span
+              data-testid="nav-badge"
+              class="absolute -top-0.5 right-2 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-warning px-1 text-[10px] leading-none font-bold text-white tabular-nums shadow-2xs dark:text-background"
+            >
+              {badge > 99 ? "99+" : badge}
+            </span>
+          {/if}
         </span>
       {:else}
         <!-- Di header, ikon baru muncul mulai layar 1280 px: di laptop 1024 px lima menu guru tidak muat dengan ikon.
@@ -99,6 +119,14 @@
         />
       {/if}
       {label}
+      {#if variant === "header" && badge > 0}
+        <span
+          data-testid="nav-badge"
+          class="-mt-3 -ml-1 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-warning px-1 text-[10px] leading-none font-bold text-white tabular-nums shadow-2xs dark:text-background"
+        >
+          {badge > 99 ? "99+" : badge}
+        </span>
+      {/if}
       {#if variant === "sidebar" && active}
         <span class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary" aria-hidden="true"></span>
       {/if}

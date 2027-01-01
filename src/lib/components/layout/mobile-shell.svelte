@@ -14,6 +14,7 @@
   let {
     user,
     features,
+    badges,
     userSubtitle = null,
     showNav = true,
     wide = false,
@@ -22,6 +23,8 @@
     user: CurrentUser;
     /** Menu tambahan, misalnya "Kelas Saya" untuk guru yang menjadi wali kelas. */
     features?: NavFeature[];
+    /** Angka notifikasi per alamat menu, misalnya jumlah pengajuan izin menunggu konfirmasi. */
+    badges?: Partial<Record<string, number>>;
     /** Keterangan tambahan di bawah nama pengguna pada layar lebar (misalnya "Wali Kelas XI RPL 1"). */
     userSubtitle?: string | null;
     /** `false` untuk menyembunyikan menu, misalnya saat password awal belum diganti. */
@@ -44,7 +47,7 @@
       <Brand subtitle={ROLE_LABEL[user.role]} compact class="lg:shrink-0" />
       {#if hasNav}
         <div class="hidden min-w-0 flex-1 lg:block">
-          <NavLinks role={user.role} variant="header" {features} />
+          <NavLinks role={user.role} variant="header" {features} {badges} />
         </div>
       {/if}
       <UserMenu {user} subtitle={userSubtitle} compact />
@@ -67,7 +70,7 @@
       class="fixed inset-x-0 bottom-0 z-10 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_-8px_rgb(0_0_0/0.08)] backdrop-blur-md lg:hidden"
     >
       <div class="mx-auto max-w-2xl px-2">
-        <NavLinks role={user.role} variant="bottom" {features} />
+        <NavLinks role={user.role} variant="bottom" {features} {badges} />
       </div>
     </div>
   {/if}
